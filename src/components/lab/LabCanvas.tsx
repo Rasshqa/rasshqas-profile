@@ -8,12 +8,14 @@ import {
 } from '../../lib/lab/constants';
 import { findNearbyStation, resolvePlayerMovement } from '../../lib/lab/collision';
 import { useLabStore } from '../../lib/lab/store';
+import type { LabWorldData } from './LabExperience';
 import type { LabInputState } from './LabControls';
 import BasementFloor from './basement/BasementFloor';
 import SuperlabFloor from './superlab/SuperlabFloor';
 
 interface LabCanvasProps {
   floor: FloorId;
+  data: LabWorldData;
   inputRef: MutableRefObject<LabInputState>;
   onContextLost: () => void;
   onUserGesture: () => void;
@@ -105,6 +107,7 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
 
 export default function LabCanvas({
   floor,
+  data,
   inputRef,
   onContextLost,
   onUserGesture,
@@ -172,7 +175,7 @@ export default function LabCanvas({
         }}
       >
         <PlayerCameraRig floor={floor} inputRef={inputRef} />
-        {floor === 'L1' ? <SuperlabFloor /> : <BasementFloor />}
+        {floor === 'L1' ? <SuperlabFloor data={data} /> : <BasementFloor data={data} />}
       </Canvas>
     </div>
   );

@@ -1,11 +1,16 @@
 import { ROOM_HEIGHT } from '../../../lib/lab/constants';
+import type { LabWorldData } from '../LabExperience';
+
+export interface SuperlabFloorProps {
+  data?: LabWorldData;
+}
 
 /**
  * Placeholder room shell for L1 - Superlab (20m x 20m).
  * Wave 2 Ticket 05 replaces this module with the full procedural Superlab geometry,
  * Reactor Core hologram, Spiral Carousel, Periodic Board, Experiment Desk, and Lab Terminal.
  */
-export default function SuperlabFloor() {
+export default function SuperlabFloor(_props: SuperlabFloorProps) {
   const height = ROOM_HEIGHT.L1;
 
   return (

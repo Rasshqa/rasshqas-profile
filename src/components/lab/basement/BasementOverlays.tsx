@@ -2,9 +2,12 @@ import { useEffect } from 'react';
 import { STATIONS_BY_ID, type StationId } from '../../../lib/lab/constants';
 import { usePreferences } from '../../../lib/preferences';
 
+import type { LabWorldData } from '../LabExperience';
+
 export interface BasementOverlaysProps {
   activeStation: StationId | null;
   onClose: () => void;
+  data?: LabWorldData;
 }
 
 const B1_OVERLAY_STATIONS = new Set<StationId>(['rules', 'retro', 'contact']);

@@ -1,8 +1,17 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import LabExperience from '../components/lab/LabExperience';
+import { loadPortfolioData } from '../lib/content-store';
+import { listItems } from '../lib/items-store';
+import { listSkills } from '../lib/skills-store';
 
 export const prerender = false;
+
+const [data, initialItemsResult, skills] = await Promise.all([
+  loadPortfolioData(),
+  listItems({ type: 'ALL', page: 1, limit: 16 }),
+  listSkills(),
+]);
 
 const isId = Astro.locals.locale === 'id';
 const title = isId
@@ -11,10 +20,22 @@ const title = isId
 const description = isId
   ? 'Jelajahi dunia 3D interaktif Superlab dan Basement milik Rashqa Andrean Fitrah Sulaeman.'
   : 'Explore the interactive 3D Superlab and Basement world by Rashqa Andrean Fitrah Sulaeman.';
+
+const labData = {
+  profile: data.profile,
+  services: data.services,
+  books: data.books,
+  records: data.records,
+  basement: data.basement,
+  skills,
+  initialItems: initialItemsResult.items,
+  initialItemsTotal: initialItemsResult.total,
+  initialItemsTotalPages: initialItemsResult.totalPages,
+};
 ---
 
 <BaseLayout title={title} description={description}>
   <main id="main-content" class="fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-[#0B0D0C]">
-    <LabExperience client:only="react" />
+    <LabExperience client:only="react" data={labData} />
   </main>
 </BaseLayout>

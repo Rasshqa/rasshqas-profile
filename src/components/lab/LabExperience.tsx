@@ -1,4 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  BasementProfilePayload,
+  BookWork,
+  PortfolioItemRecord,
+  ProfileData,
+  ServiceItem,
+  TrackRecordItem,
+  UnifiedSkillRecord,
+} from '../../data/portfolio';
 import { TRANSITION_TIMINGS_MS, type StationId } from '../../lib/lab/constants';
 import { labAudioEngine } from '../../lib/lab/audio';
 import { useLabStore } from '../../lib/lab/store';
@@ -9,6 +18,22 @@ import LabHud from './LabHud';
 import BasementOverlays from './basement/BasementOverlays';
 import ElevatorTransitionOverlay from './basement/ElevatorTransitionOverlay';
 import SuperlabOverlays from './superlab/SuperlabOverlays';
+
+export interface LabWorldData {
+  profile: ProfileData;
+  services: ServiceItem[];
+  books: BookWork[];
+  records: TrackRecordItem[];
+  basement: BasementProfilePayload;
+  skills: UnifiedSkillRecord[];
+  initialItems: PortfolioItemRecord[];
+  initialItemsTotal: number;
+  initialItemsTotalPages: number;
+}
+
+export interface LabExperienceProps {
+  data: LabWorldData;
+}
 
 type WebGLStatus = 'checking' | 'ready' | 'unsupported' | 'context-lost';
 
@@ -26,7 +51,7 @@ function detectWebGLSupport(): boolean {
   }
 }
 
-export default function LabExperience() {
+export default function LabExperience({ data }: LabExperienceProps) {
   const [webglStatus, setWebglStatus] = useState<WebGLStatus>('checking');
   const [canvasKey, setCanvasKey] = useState(0);
   const inputRef = useRef(createInitialLabInputState());
@@ -149,6 +174,7 @@ export default function LabExperience() {
       <LabCanvas
         key={canvasKey}
         floor={floor}
+        data={data}
         inputRef={inputRef}
         onContextLost={handleContextLost}
         onUserGesture={handleUserGesture}
@@ -166,12 +192,21 @@ export default function LabExperience() {
         transition={transition}
         floor={floor}
         targetFloor={targetFloor}
+        subliminalImageUrl={data.basement.subliminalImageUrl}
       />
 
       {floor === 'L1' ? (
-        <SuperlabOverlays activeStation={activeStation} onClose={exitStation} />
+        <SuperlabOverlays
+          activeStation={activeStation}
+          onClose={exitStation}
+          data={data}
+        />
       ) : (
-        <BasementOverlays activeStation={activeStation} onClose={exitStation} />
+        <BasementOverlays
+          activeStation={activeStation}
+          onClose={exitStation}
+          data={data}
+        />
       )}
     </div>
   );

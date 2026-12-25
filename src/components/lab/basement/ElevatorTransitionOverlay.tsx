@@ -6,6 +6,7 @@ export interface ElevatorTransitionOverlayProps {
   transition: TransitionPhase;
   floor: FloorId;
   targetFloor: FloorId | null;
+  subliminalImageUrl?: string | null;
 }
 
 /**
@@ -17,6 +18,7 @@ export default function ElevatorTransitionOverlay({
   transition,
   floor,
   targetFloor,
+  subliminalImageUrl: _subliminalImageUrl,
 }: ElevatorTransitionOverlayProps) {
   const { locale } = usePreferences();
   const isId = locale === 'id';

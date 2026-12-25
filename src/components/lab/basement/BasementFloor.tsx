@@ -1,11 +1,16 @@
 import { ROOM_HEIGHT } from '../../../lib/lab/constants';
+import type { LabWorldData } from '../LabExperience';
+
+export interface BasementFloorProps {
+  data?: LabWorldData;
+}
 
 /**
  * Placeholder room shell for B1 - Basement (14m x 14m).
  * Wave 2 Ticket 06 replaces this module with the full brutalist Fight Club Basement
  * geometry, Rules Wall, Retro Corner (CRT TV & Radio), Contact Booth, and Elevator.
  */
-export default function BasementFloor() {
+export default function BasementFloor(_props: BasementFloorProps) {
   const height = ROOM_HEIGHT.B1;
 
   return (
