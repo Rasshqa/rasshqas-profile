@@ -1,0 +1,44 @@
+---
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader';
+import HeroScene from '../components/HeroScene';
+import ServicesScene from '../components/ServicesScene';
+import WorksAndGithubScene from '../components/WorksAndGithubScene';
+import StackScene from '../components/StackScene';
+import DossierScene from '../components/DossierScene';
+import ContactScene from '../components/ContactScene';
+import { loadPortfolioData } from '../lib/content-store';
+
+export const prerender = false;
+
+const data = await loadPortfolioData();
+
+const publicImg = (filename: string) =>
+  existsSync(fileURLToPath(new URL(`../../public/images/${filename}`, import.meta.url)));
+
+const availableCovers: Record<string, boolean> = {};
+for (const book of data.books) {
+  if (book.coverUrl && book.coverUrl.startsWith('/images/')) {
+    availableCovers[book.title] = publicImg(book.coverUrl.replace('/images/', ''));
+  }
+}
+---
+
+<BaseLayout>
+  <SiteHeader client:load currentPath="/" />
+  <main id="main-content">
+    <HeroScene client:load profile={data.profile} />
+    <ServicesScene client:visible services={data.services} />
+    <WorksAndGithubScene client:visible profile={data.profile} projects={data.projects} />
+    <StackScene client:visible skills={data.skills} />
+    <DossierScene
+      client:visible
+      books={data.books}
+      records={data.records}
+      availableCovers={availableCovers}
+    />
+    <ContactScene client:visible profile={data.profile} services={data.services} />
+  </main>
+</BaseLayout>

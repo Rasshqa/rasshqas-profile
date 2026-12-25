@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg-primary: #0b0d0c;
+  --bg-surface: #141819;
+  --bg-elevated: #1b2123;
+  --text-primary: #e4e2d0;
+  --text-muted: #a4aca9;
+  --border-strong: #6b787b;
+  --border-subtle: rgba(164, 172, 169, 0.22);
+  --accent: #e05a6d;
+  --accent-fill: #8a1c2b;
+  --accent-contrast: #f5f3e6;
+  --slate-glow: rgba(92, 117, 126, 0.24);
+  --scanline-color: rgba(228, 226, 208, 0.03);
+  --grain-opacity: 0.04;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-primary: #dfdec9;
+  --bg-surface: #d2d1ba;
+  --bg-elevated: #c6c5ac;
+  --text-primary: #0e100f;
+  --text-muted: #3d4648;
+  --border-strong: #586366;
+  --border-subtle: rgba(14, 16, 15, 0.18);
+  --accent: #7a1624;
+  --accent-fill: #7a1624;
+  --accent-contrast: #f7f6ec;
+  --slate-glow: rgba(92, 117, 126, 0.22);
+  --scanline-color: rgba(14, 16, 15, 0.04);
+  --grain-opacity: 0.032;
+  color-scheme: light;
+}
+
+html {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow-x: clip;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+/* Heavy condensed display matching the FIGHT lettering on the Fight Club poster */
+.font-poster {
+  font-family: 'Anton', Impact, 'Arial Narrow', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.poster-slant {
+  display: inline-block;
+  transform: skewX(-10deg);
+}
+
+/* Industrial geometric sub-display matching the CLUB lettering on the Fight Club poster */
+.font-industrial {
+  font-family: 'Chakra Petch', 'IBM Plex Sans', sans-serif;
+}
+
+.font-mono-code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.poster-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    var(--scanline-color) 3px,
+    var(--scanline-color) 4px
+  );
+}
+
+/* Crisp print-offset tactile lift on hover/active only (flat at rest per DESIGN.md) */
+.tactile-lift {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tactile-lift:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 3px 3px 0 var(--text-primary);
+  }
+}
+
+.tactile-lift:active {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

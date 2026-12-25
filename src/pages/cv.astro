@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader';
+import PrintableCv from '../components/PrintableCv';
+import { loadPortfolioData } from '../lib/content-store';
+
+export const prerender = false;
+
+const data = await loadPortfolioData();
+---
+
+<BaseLayout
+  title={`CV | ${data.profile.fullName}`}
+  description="Curriculum Vitae dwibahasa siap cetak milik Rashqa Andrean Fitrah Sulaeman."
+>
+  <SiteHeader client:load currentPath="/cv" />
+  <main id="main-content">
+    <PrintableCv client:load data={data} />
+  </main>
+</BaseLayout>

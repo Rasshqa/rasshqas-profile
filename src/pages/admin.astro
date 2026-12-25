@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader';
+import AdminDashboard from '../components/AdminDashboard';
+
+export const prerender = false;
+---
+
+<BaseLayout title="Admin CMS | Rashqa Studio" description="Admin CMS connected to Supabase Postgres.">
+  <SiteHeader client:load currentPath="/admin" />
+  <main id="main-content">
+    <AdminDashboard client:load />
+  </main>
+</BaseLayout>

@@ -1,0 +1,116 @@
+import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import type { ServiceItem } from '../data/portfolio';
+import { usePreferences } from '../lib/preferences';
+
+interface ServicesSceneProps {
+  services: ServiceItem[];
+}
+
+export default function ServicesScene({ services }: ServicesSceneProps) {
+  const { locale } = usePreferences();
+  const [openCode, setOpenCode] = useState<string>(services[0]?.code ?? '01');
+
+  return (
+    <section
+      id="services"
+      data-gsap-reveal
+      className="border-b border-[var(--border-subtle)] py-12 sm:py-16 lg:py-20"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-6">
+          <p className="font-mono-code text-xs text-[var(--text-muted)]">
+            02 // {locale === 'id' ? 'LAYANAN' : 'SERVICES'}
+          </p>
+          <div data-gsap-rule className="mt-2 h-px w-full bg-[var(--border-subtle)]" />
+        </div>
+
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-4 lg:sticky lg:top-24">
+            <h2 className="font-poster poster-slant text-[clamp(2.4rem,4.8vw,4rem)] leading-[0.92] uppercase text-[var(--text-primary)]">
+              {locale === 'id' ? 'LAYANAN' : 'SERVICES'}
+            </h2>
+            <p className="mt-3 text-sm text-[var(--text-muted)]">
+              {locale === 'id'
+                ? 'Estimasi disesuaikan ruang lingkup proyek. Tanpa paket kaku.'
+                : 'Scope-based estimation. No rigid tiers.'}
+            </p>
+            <a
+              href="#contact"
+              className="mt-5 inline-flex min-h-[44px] items-center border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-5 py-2.5 text-xs font-bold tracking-wider uppercase text-[var(--accent-contrast)]"
+            >
+              {locale === 'id' ? 'Diskusi Ruang Lingkup' : 'Discuss Scope'}
+            </a>
+          </div>
+
+          <div className="lg:col-span-8">
+            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+              {services.map((service) => {
+                const isOpen = openCode === service.code;
+                const panelId = `service-panel-${service.code}`;
+                return (
+                  <div key={service.code}>
+                    <h3>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={panelId}
+                        onClick={() => setOpenCode(isOpen ? '' : service.code)}
+                        className="flex min-h-[58px] w-full cursor-pointer items-center justify-between gap-4 py-4 text-left hover:text-[var(--accent)]"
+                      >
+                        <span className="flex items-baseline gap-3.5">
+                          <span className="font-mono-code text-xs font-semibold text-[var(--accent)]">
+                            {service.code}
+                          </span>
+                          <span className="font-industrial text-lg font-bold uppercase text-[var(--text-primary)] sm:text-xl">
+                            {service.title[locale]}
+                          </span>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="font-mono-code inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--border-strong)] text-sm text-[var(--text-primary)]"
+                        >
+                          {isOpen ? '-' : '+'}
+                        </span>
+                      </button>
+                    </h3>
+
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          id={panelId}
+                          role="region"
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2, ease: 'easeOut' }}
+                          className="overflow-hidden"
+                        >
+                          <div className="flex flex-col justify-between gap-3 pb-5 pl-8 sm:flex-row sm:items-center sm:pl-9">
+                            <p className="text-sm text-[var(--text-muted)]">
+                              {service.summary[locale]}
+                            </p>
+                            <ul className="flex shrink-0 flex-wrap gap-1.5">
+                              {service.tags.map((tag) => (
+                                <li
+                                  key={tag}
+                                  className="font-mono-code border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-primary)]"
+                                >
+                                  {tag}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
