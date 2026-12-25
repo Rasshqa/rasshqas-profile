@@ -312,8 +312,8 @@ export default function DossierScene({
                     </p>
                     <p className="mt-1 text-xs text-[var(--text-muted)]">
                       {locale === 'id'
-                        ? 'Tambahkan URL foto dokumentasi atau sertifikat melalui halaman /admin (tab Records).'
-                        : 'Attach a certificate or event photo URL via /admin (Records tab).'}
+                        ? 'Dokumentasi foto atau sertifikat dapat ditambahkan melalui Admin Studio.'
+                        : 'Certificate or event photo documentation can be attached in Admin Studio.'}
                     </p>
                   </div>
                 )}
@@ -336,7 +336,7 @@ export default function DossierScene({
                     </a>
                   ) : (
                     <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                      /admin -&gt; Records
+                      Admin Studio
                     </span>
                   )}
 

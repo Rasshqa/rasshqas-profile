@@ -378,12 +378,6 @@ export default function ContactScene({ profile, services }: ContactSceneProps) {
               CV
             </a>
             <a
-              href="/admin"
-              className="font-mono-code inline-flex min-h-[44px] items-center border border-[var(--border-subtle)] px-3.5 text-xs uppercase text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-primary)]"
-            >
-              Admin
-            </a>
-            <a
               href="#intro"
               className="font-mono-code inline-flex min-h-[44px] items-center border border-[var(--border-strong)] px-3.5 text-xs uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
             >

@@ -1,20 +1,44 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { AstroCookies } from 'astro';
 
-const COOKIE_NAME = 'rashqa_admin_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 12;
+export const ADMIN_SESSION_COOKIE_NAME = 'rashqa_admin_session';
+export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 12;
+
+const DEV_FALLBACK_PASSWORD = 'rashqa-admin-dev';
+const DEV_FALLBACK_SECRET = 'local-dev-session-secret-change-in-env';
+
+function isProductionRuntime(): boolean {
+  return Boolean(import.meta.env?.PROD || process.env.NODE_ENV === 'production');
+}
+
+function readEnvValue(key: 'ADMIN_PASSWORD' | 'ADMIN_SESSION_SECRET'): string {
+  const fromProcess = process.env[key];
+  if (typeof fromProcess === 'string') {
+    return fromProcess.trim();
+  }
+  const fromMeta = import.meta.env?.[key];
+  return typeof fromMeta === 'string' ? fromMeta.trim() : '';
+}
 
 export function getAdminConfig() {
-  const configuredPassword = import.meta.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || '';
-  const secret =
-    import.meta.env.ADMIN_SESSION_SECRET ||
-    process.env.ADMIN_SESSION_SECRET ||
-    'local-dev-session-secret-change-in-env';
+  const prod = isProductionRuntime();
+  const configuredPassword = readEnvValue('ADMIN_PASSWORD');
+  const configuredSecret = readEnvValue('ADMIN_SESSION_SECRET');
+
+  if (prod) {
+    return {
+      configured: Boolean(configuredPassword && configuredSecret),
+      password: configuredPassword,
+      usingDefaultPassword: false,
+      secret: configuredSecret,
+    };
+  }
 
   return {
-    password: configuredPassword || 'rashqa-admin-dev',
+    configured: true,
+    password: configuredPassword || DEV_FALLBACK_PASSWORD,
     usingDefaultPassword: !configuredPassword,
-    secret,
+    secret: configuredSecret || DEV_FALLBACK_SECRET,
   };
 }
 
@@ -23,45 +47,90 @@ function signToken(issuedAt: string, secret: string): string {
 }
 
 export function verifyPassword(input: string): boolean {
-  const { password } = getAdminConfig();
+  if (!input) return false;
+  const { configured, password } = getAdminConfig();
+  if (!configured || !password) return false;
+
   const a = Buffer.from(input);
   const b = Buffer.from(password);
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
 }
 
-export function setAdminSessionCookie(cookies: AstroCookies) {
-  const { secret } = getAdminConfig();
-  const issuedAt = String(Date.now());
-  const sig = signToken(issuedAt, secret);
-  cookies.set(COOKIE_NAME, `${issuedAt}.${sig}`, {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_TTL_SECONDS,
-    secure: import.meta.env.PROD && Boolean(process.env.VERCEL || process.env.HTTPS),
-  });
+export function createAdminSessionToken(issuedAtMs = Date.now(), secretOverride?: string): string | null {
+  const secret = secretOverride ?? getAdminConfig().secret;
+  if (!secret) return null;
+  const issuedAt = String(issuedAtMs);
+  return `${issuedAt}.${signToken(issuedAt, secret)}`;
 }
 
-export function clearAdminSessionCookie(cookies: AstroCookies) {
-  cookies.delete(COOKIE_NAME, { path: '/' });
-}
-
-export function isAdminAuthenticated(cookies: AstroCookies): boolean {
-  const raw = cookies.get(COOKIE_NAME)?.value;
+export function verifyAdminSessionToken(
+  raw: string | null | undefined,
+  opts?: { secret?: string; nowMs?: number },
+): boolean {
   if (!raw) return false;
-  const [issuedAt, providedSig] = raw.split('.');
-  if (!issuedAt || !providedSig) return false;
+  const secret = opts?.secret ?? getAdminConfig().secret;
+  if (!secret) return false;
 
-  const ageMs = Date.now() - Number(issuedAt);
-  if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > SESSION_TTL_SECONDS * 1000) {
+  const parts = raw.split('.');
+  if (parts.length !== 2) return false;
+  const [issuedAt, providedSig] = parts;
+  if (!issuedAt || !providedSig || !/^\d+$/.test(issuedAt)) return false;
+
+  const nowMs = opts?.nowMs ?? Date.now();
+  const ageMs = nowMs - Number(issuedAt);
+  if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > ADMIN_SESSION_TTL_SECONDS * 1000) {
     return false;
   }
 
-  const { secret } = getAdminConfig();
   const expectedSig = signToken(issuedAt, secret);
   const a = Buffer.from(providedSig);
   const b = Buffer.from(expectedSig);
   if (a.length !== b.length) return false;
   return timingSafeEqual(a, b);
+}
+
+export function parseAdminSessionCookie(cookieHeader: string | null | undefined): string | null {
+  if (!cookieHeader) return null;
+
+  for (const pair of cookieHeader.split(';')) {
+    const trimmed = pair.trim();
+    if (!trimmed) continue;
+    const eqIndex = trimmed.indexOf('=');
+    if (eqIndex === -1) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    if (key !== ADMIN_SESSION_COOKIE_NAME) continue;
+    return trimmed.slice(eqIndex + 1).trim() || null;
+  }
+
+  return null;
+}
+
+export function isAdminCookieHeaderAuthenticated(
+  cookieHeader: string | null | undefined,
+  opts?: { secret?: string; nowMs?: number },
+): boolean {
+  return verifyAdminSessionToken(parseAdminSessionCookie(cookieHeader), opts);
+}
+
+export function setAdminSessionCookie(cookies: AstroCookies) {
+  const token = createAdminSessionToken();
+  if (!token) {
+    throw new Error('ADMIN_AUTH_NOT_CONFIGURED');
+  }
+  cookies.set(ADMIN_SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: ADMIN_SESSION_TTL_SECONDS,
+    secure: isProductionRuntime() && Boolean(process.env.VERCEL || process.env.HTTPS),
+  });
+}
+
+export function clearAdminSessionCookie(cookies: AstroCookies) {
+  cookies.delete(ADMIN_SESSION_COOKIE_NAME, { path: '/' });
+}
+
+export function isAdminAuthenticated(cookies: AstroCookies): boolean {
+  return verifyAdminSessionToken(cookies.get(ADMIN_SESSION_COOKIE_NAME)?.value);
 }

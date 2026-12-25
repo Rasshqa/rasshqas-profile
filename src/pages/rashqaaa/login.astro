@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader';
+import AdminLoginForm from '../../components/AdminLoginForm';
+import { getAdminConfig, isAdminAuthenticated } from '../../lib/admin-auth';
+
+export const prerender = false;
+
+if (isAdminAuthenticated(Astro.cookies)) {
+  return Astro.redirect('/rashqaaa', 302);
+}
+
+const { configured, usingDefaultPassword } = getAdminConfig();
+---
+
+<BaseLayout title="Sign In | Admin Studio" description="Protected owner sign-in.">
+  <SiteHeader client:load currentPath="/rashqaaa" />
+  <main id="main-content" class="mx-auto max-w-md px-4 py-16 sm:px-6">
+    <AdminLoginForm
+      client:load
+      configured={configured}
+      usingDefaultPassword={usingDefaultPassword}
+    />
+  </main>
+</BaseLayout>

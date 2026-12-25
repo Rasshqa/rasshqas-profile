@@ -1,0 +1,22 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteHeader from '../../components/SiteHeader';
+import AdminStudio from '../../components/AdminStudio';
+import { isAdminAuthenticated } from '../../lib/admin-auth';
+import { isDatabaseConfigured } from '../../lib/content-store';
+
+export const prerender = false;
+
+if (!isAdminAuthenticated(Astro.cookies)) {
+  return Astro.redirect('/rashqaaa/login', 302);
+}
+
+const dbConnected = isDatabaseConfigured();
+---
+
+<BaseLayout title="Admin Studio | Rashqa" description="Unified portfolio content management.">
+  <SiteHeader client:load currentPath="/rashqaaa" />
+  <main id="main-content" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <AdminStudio client:load initialDbConnected={dbConnected} />
+  </main>
+</BaseLayout>
