@@ -4,8 +4,15 @@ import sharp, { type Metadata } from 'sharp';
 export type UploadMode = 'item' | 'alpha' | 'asset';
 
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+export const MAX_INPUT_PIXELS = 40_000_000;
 export const ALLOWED_UPLOAD_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 export const ALLOWED_SHARP_FORMATS = new Set(['png', 'jpeg', 'webp']);
+const MIME_TO_SHARP_FORMAT: Record<string, 'png' | 'jpeg' | 'webp'> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpeg',
+  'image/webp': 'webp',
+};
+const OWNED_OBJECT_PATH_RE = /^(items|hologram|assets)\/[a-zA-Z0-9._-]+\.webp$/;
 export const THUMB_MAX_WIDTH = 300;
 export const THUMB_TARGET_BYTES = 25_000;
 export const HD_MAX_WIDTH = 1600;
@@ -127,13 +134,21 @@ export async function validateUploadBuffer(opts: {
 
   let metadata: Metadata;
   try {
-    metadata = await sharp(opts.buffer).metadata();
+    metadata = await sharp(opts.buffer, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
   } catch {
     throw new UploadValidationError('File bukan gambar PNG, JPEG, atau WebP yang valid.', 415);
   }
 
   if (!metadata.format || !ALLOWED_SHARP_FORMATS.has(metadata.format)) {
     throw new UploadValidationError('Format konten gambar tidak didukung.', 415);
+  }
+
+  const expectedFormat = MIME_TO_SHARP_FORMAT[mime];
+  if (expectedFormat && metadata.format !== expectedFormat) {
+    throw new UploadValidationError(
+      'Tipe MIME tidak cocok dengan format konten gambar.',
+      415,
+    );
   }
 
   return {
@@ -147,12 +162,12 @@ export async function processUploadedImage(
   mode: UploadMode,
 ): Promise<ProcessedUpload> {
   if (mode === 'alpha') {
-    const output = await sharp(buffer)
+    const output = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS })
       .rotate()
       .resize({ width: HD_MAX_WIDTH, withoutEnlargement: true })
       .webp({ quality: 90, alphaQuality: 100 })
       .toBuffer();
-    const meta = await sharp(output).metadata();
+    const meta = await sharp(output, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
     return {
       mode: 'alpha',
       imageBuffer: output,
@@ -161,14 +176,14 @@ export async function processUploadedImage(
     };
   }
 
-  const imageBuffer = await sharp(buffer)
+  const imageBuffer = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS })
     .rotate()
     .resize({ width: HD_MAX_WIDTH, withoutEnlargement: true })
     .webp({ quality: 85 })
     .toBuffer();
 
   if (mode === 'asset') {
-    const meta = await sharp(imageBuffer).metadata();
+    const meta = await sharp(imageBuffer, { limitInputPixels: MAX_INPUT_PIXELS }).metadata();
     return {
       mode: 'asset',
       imageBuffer,
@@ -182,10 +197,15 @@ export async function processUploadedImage(
   let bestQuality = THUMB_QUALITY_STEPS[THUMB_QUALITY_STEPS.length - 1];
 
   for (const width of THUMB_WIDTH_STEPS) {
+    // Decode & resize once per width step instead of re-decoding the raw upload per quality.
+    const resized = await sharp(buffer, { limitInputPixels: MAX_INPUT_PIXELS })
+      .rotate()
+      .resize({ width, withoutEnlargement: true })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+
     for (const quality of THUMB_QUALITY_STEPS) {
-      const candidate = await sharp(buffer)
-        .rotate()
-        .resize({ width, withoutEnlargement: true })
+      const candidate = await sharp(resized, { limitInputPixels: MAX_INPUT_PIXELS })
         .webp({ quality })
         .toBuffer();
 
@@ -225,11 +245,54 @@ export function getOwnedStoragePublicPrefix(config: StorageConfig): string {
   return `${config.url}/storage/v1/object/public/${config.bucket}/`;
 }
 
+function extractValidatedOwnedObjectPath(
+  url: string | null | undefined,
+  config: StorageConfig,
+): string | null {
+  if (!url) return null;
+  let parsed: URL;
+  let base: URL;
+  try {
+    parsed = new URL(url);
+    base = new URL(config.url);
+  } catch {
+    return null;
+  }
+
+  if (parsed.origin !== base.origin) return null;
+  if (parsed.search !== '' || parsed.hash !== '') return null;
+
+  const basePath = base.pathname.replace(/\/+$/, '');
+  const expectedPrefix = `${basePath}/storage/v1/object/public/${config.bucket}/`;
+  if (!parsed.pathname.startsWith(expectedPrefix)) return null;
+
+  const rawRelative = parsed.pathname.slice(expectedPrefix.length);
+  if (!rawRelative || rawRelative.includes('\\') || /[\u0000-\u001F\u007F]/.test(rawRelative)) {
+    return null;
+  }
+
+  // Reject any percent-encoding tricks (e.g., %2e%2e, %2f, double-encoding).
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawRelative);
+  } catch {
+    return null;
+  }
+  if (decoded !== rawRelative || decoded.includes('..') || decoded.includes('\\') || decoded.includes('%')) {
+    return null;
+  }
+  if (!OWNED_OBJECT_PATH_RE.test(decoded)) {
+    return null;
+  }
+
+  return decoded;
+}
+
 export function isOwnedStorageUrl(url: string | null | undefined, config?: StorageConfig | null): boolean {
   if (!url) return false;
   const resolved = config === undefined ? getStorageConfig() : config;
   if (!resolved) return false;
-  return url.startsWith(getOwnedStoragePublicPrefix(resolved));
+  return extractValidatedOwnedObjectPath(url, resolved) !== null;
 }
 
 export async function uploadBufferToStorage(opts: {
@@ -318,11 +381,11 @@ export async function deleteOwnedStorageUrl(
   opts?: { config?: StorageConfig | null; fetchImpl?: typeof fetch },
 ): Promise<boolean> {
   const config = opts?.config === undefined ? getStorageConfig() : opts.config;
-  if (!config || !url || !isOwnedStorageUrl(url, config)) {
+  if (!config || !url) {
     return false;
   }
 
-  const objectPath = url.slice(getOwnedStoragePublicPrefix(config).length);
+  const objectPath = extractValidatedOwnedObjectPath(url, config);
   if (!objectPath) return false;
 
   const fetcher = opts?.fetchImpl ?? fetch;

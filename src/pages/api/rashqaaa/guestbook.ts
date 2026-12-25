@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { isAdminAuthenticated } from '../../../lib/admin-auth';
 import { isDatabaseConfigured } from '../../../lib/content-store';
 import { deleteGuestbookEntry, listGuestbook } from '../../../lib/guestbook-store';
+import { isValidUuid } from '../../../lib/url';
 
 export const prerender = false;
 
@@ -28,8 +29,8 @@ export const DELETE: APIRoute = async ({ request, cookies }) => {
 
   const body = await request.json().catch(() => null);
   const id = String(body?.id ?? '').trim();
-  if (!id) {
-    return new Response(JSON.stringify({ ok: false, message: 'Entry ID wajib diisi.' }), {
+  if (!id || !isValidUuid(id)) {
+    return new Response(JSON.stringify({ ok: false, message: 'Entry ID tidak valid.' }), {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -49,8 +50,15 @@ export const DELETE: APIRoute = async ({ request, cookies }) => {
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'DB_WRITE_ERROR';
-    return new Response(JSON.stringify({ ok: false, code: msg, message: msg }), {
-      status: msg === 'DATABASE_URL_NOT_CONFIGURED' ? 503 : 500,
+    if (msg === 'DATABASE_URL_NOT_CONFIGURED') {
+      return new Response(JSON.stringify({ ok: false, code: 'DB_NOT_CONFIGURED', message: 'DATABASE_URL is not configured.' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    console.error('[api/rashqaaa/guestbook] Delete error:', error);
+    return new Response(JSON.stringify({ ok: false, code: 'DB_WRITE_ERROR', message: 'Failed to delete guestbook entry.' }), {
+      status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
   }

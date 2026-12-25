@@ -4,15 +4,19 @@ import {
   ADMIN_SESSION_TTL_SECONDS,
   createAdminSessionToken,
   getAdminConfig,
+  getAdminCookieOptions,
   isAdminCookieHeaderAuthenticated,
   verifyPassword,
 } from '../src/lib/admin-auth';
 import { handleAuthGuard } from '../src/lib/auth-guard';
 import { handleLocaleMiddleware } from '../src/lib/locale';
+import { GET as getAuth } from '../src/pages/api/rashqaaa/auth';
+import type { APIContext } from 'astro';
 
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
 const ORIGINAL_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ORIGINAL_ADMIN_SECRET = process.env.ADMIN_SESSION_SECRET;
+const ORIGINAL_ALLOW_INSECURE_COOKIE = process.env.ALLOW_INSECURE_COOKIE;
 
 function restoreEnv() {
   if (ORIGINAL_NODE_ENV === undefined) delete process.env.NODE_ENV;
@@ -23,6 +27,9 @@ function restoreEnv() {
 
   if (ORIGINAL_ADMIN_SECRET === undefined) delete process.env.ADMIN_SESSION_SECRET;
   else process.env.ADMIN_SESSION_SECRET = ORIGINAL_ADMIN_SECRET;
+
+  if (ORIGINAL_ALLOW_INSECURE_COOKIE === undefined) delete process.env.ALLOW_INSECURE_COOKIE;
+  else process.env.ALLOW_INSECURE_COOKIE = ORIGINAL_ALLOW_INSECURE_COOKIE;
 }
 
 afterEach(() => {
@@ -153,5 +160,42 @@ describe('admin auth and handleAuthGuard', () => {
     expect(res.headers.get('location')).toBe('/rashqaaa/login');
     expect(locals.locale).toBe('id');
     expect(res.headers.get('set-cookie')).toContain('rashqa_locale=id');
+  });
+
+  it('normalizes encoded and repeated slashes and rejects malformed encodings with 400', async () => {
+    const encodedRes = await handleAuthGuard(
+      { request: new Request('https://example.com/api/%72ashqaaa/items', { method: 'POST' }) },
+      async () => new Response('ok', { status: 200 }),
+    );
+    expect(encodedRes.status).toBe(401);
+
+    const doubleSlashRes = await handleAuthGuard(
+      { request: new Request('https://example.com/api/rashqaaa//items', { method: 'GET' }) },
+      async () => new Response('ok', { status: 200 }),
+    );
+    expect(doubleSlashRes.status).toBe(401);
+
+    const badEncodingRes = await handleAuthGuard(
+      { request: new Request('https://example.com/api/%ZZ/items', { method: 'GET' }) },
+      async () => new Response('ok', { status: 200 }),
+    );
+    expect(badEncodingRes.status).toBe(400);
+  });
+
+  it('defaults admin session cookie to Secure in production unless ALLOW_INSECURE_COOKIE=1', () => {
+    process.env.NODE_ENV = 'production';
+    delete process.env.ALLOW_INSECURE_COOKIE;
+    expect(getAdminCookieOptions().secure).toBe(true);
+
+    process.env.ALLOW_INSECURE_COOKIE = '1';
+    expect(getAdminCookieOptions().secure).toBe(false);
+  });
+
+  it('does not disclose DB or default-password state on unauthenticated GET /api/rashqaaa/auth', async () => {
+    const res = await getAuth({
+      cookies: { get: () => undefined },
+    } as unknown as APIContext);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ authenticated: false });
   });
 });

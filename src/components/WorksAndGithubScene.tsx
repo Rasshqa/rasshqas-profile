@@ -32,23 +32,23 @@ export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSc
   const { projects, certificates } = useMemo(() => splitItemsByType(items), [items]);
   const visibleItems = activeTab === 'PROJECT' ? projects : certificates;
 
-  useEffect(() => {
-    if (!selectedItem) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedItem(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedItem]);
-
   const closeModal = useCallback(() => {
     setSelectedItem(null);
     window.requestAnimationFrame(() => {
       lastTriggerRef.current?.focus();
     });
   }, []);
+
+  useEffect(() => {
+    if (!selectedItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedItem, closeModal]);
 
   const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, current: TabKey) => {
     let next: TabKey | null = null;
@@ -250,7 +250,7 @@ export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSc
                 const title = getLocalizedItemText(item, 'title', locale);
                 const role = getLocalizedItemText(item, 'role', locale);
                 const desc = getLocalizedItemText(item, 'desc', locale);
-                const coverSrc = item.thumbUrl ?? item.imageUrl;
+                const coverSrc = item.imageUrl ?? item.thumbUrl;
                 const issuedDate = formatIssuedDate(item.issuedDate, locale);
                 const indexLabel = String(idx + 1).padStart(2, '0');
 

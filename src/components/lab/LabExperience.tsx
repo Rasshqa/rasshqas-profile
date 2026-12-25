@@ -29,6 +29,7 @@ export interface LabWorldData {
   initialItems: PortfolioItemRecord[];
   initialItemsTotal: number;
   initialItemsTotalPages: number;
+  featuredProjects?: PortfolioItemRecord[];
 }
 
 export interface LabExperienceProps {

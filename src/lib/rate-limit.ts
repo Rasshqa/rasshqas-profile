@@ -10,10 +10,26 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
+const MAX_MEMORY_BUCKETS = 5000;
+const MEMORY_SWEEP_INTERVAL = 256;
 const memoryBuckets = new Map<string, number[]>();
+let memoryCheckCounter = 0;
 
 export function resetInMemoryRateLimits() {
   memoryBuckets.clear();
+  memoryCheckCounter = 0;
+}
+
+function pruneMemoryBuckets(nowMs: number, windowMs: number) {
+  const maxIdleCutoff = nowMs - Math.max(windowMs, 15 * 60 * 1000);
+  for (const [k, timestamps] of memoryBuckets.entries()) {
+    const active = timestamps.filter((ts) => ts >= maxIdleCutoff);
+    if (active.length === 0) {
+      memoryBuckets.delete(k);
+    } else if (active.length !== timestamps.length) {
+      memoryBuckets.set(k, active);
+    }
+  }
 }
 
 export function getClientIp(request: Request): string {
@@ -44,7 +60,19 @@ function checkMemoryRateLimit(
   windowMs: number,
   nowMs: number,
 ): RateLimitResult {
+  memoryCheckCounter += 1;
+  if (memoryCheckCounter % MEMORY_SWEEP_INTERVAL === 0 || memoryBuckets.size >= MAX_MEMORY_BUCKETS) {
+    pruneMemoryBuckets(nowMs, windowMs);
+  }
+
   const key = `${bucketKey}:${ipHash}`;
+  if (!memoryBuckets.has(key) && memoryBuckets.size >= MAX_MEMORY_BUCKETS) {
+    const oldestKey = memoryBuckets.keys().next().value;
+    if (oldestKey !== undefined) {
+      memoryBuckets.delete(oldestKey);
+    }
+  }
+
   const cutoff = nowMs - windowMs;
   const hits = (memoryBuckets.get(key) ?? []).filter((ts) => ts >= cutoff);
 
@@ -56,6 +84,7 @@ function checkMemoryRateLimit(
   }
 
   hits.push(nowMs);
+  memoryBuckets.delete(key);
   memoryBuckets.set(key, hits);
   return {
     allowed: true,

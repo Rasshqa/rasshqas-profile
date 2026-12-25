@@ -39,14 +39,21 @@ async function handleUpsert(request: Request) {
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'DB_WRITE_ERROR';
-    const status =
-      msg === 'DATABASE_URL_NOT_CONFIGURED'
-        ? 503
-        : msg.startsWith('SKILL_')
-        ? 400
-        : 500;
-    return new Response(JSON.stringify({ ok: false, code: msg, message: msg }), {
-      status,
+    if (msg === 'DATABASE_URL_NOT_CONFIGURED') {
+      return new Response(JSON.stringify({ ok: false, code: 'DB_NOT_CONFIGURED', message: 'DATABASE_URL is not configured.' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    if (msg.startsWith('SKILL_')) {
+      return new Response(JSON.stringify({ ok: false, code: msg, message: msg }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    console.error('[api/rashqaaa/skills] Upsert error:', error);
+    return new Response(JSON.stringify({ ok: false, code: 'DB_WRITE_ERROR', message: 'Failed to save skill.' }), {
+      status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
   }
@@ -88,8 +95,15 @@ export const DELETE: APIRoute = async ({ request, cookies }) => {
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'DB_WRITE_ERROR';
-    return new Response(JSON.stringify({ ok: false, code: msg, message: msg }), {
-      status: msg === 'DATABASE_URL_NOT_CONFIGURED' ? 503 : 500,
+    if (msg === 'DATABASE_URL_NOT_CONFIGURED') {
+      return new Response(JSON.stringify({ ok: false, code: 'DB_NOT_CONFIGURED', message: 'DATABASE_URL is not configured.' }), {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+    console.error('[api/rashqaaa/skills] Delete error:', error);
+    return new Response(JSON.stringify({ ok: false, code: 'DB_WRITE_ERROR', message: 'Failed to delete skill.' }), {
+      status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
   }

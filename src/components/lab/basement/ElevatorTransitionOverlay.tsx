@@ -150,6 +150,7 @@ export default function ElevatorTransitionOverlay({
   const isId = locale === 'id';
   const [reducedMotion, setReducedMotion] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [shut, setShut] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -160,13 +161,34 @@ export default function ElevatorTransitionOverlay({
   }, []);
 
   useEffect(() => {
+    if (transition === 'closing') {
+      if (reducedMotion) {
+        setShut(true);
+        return;
+      }
+      setShut(false);
+      const rafId = window.requestAnimationFrame(() => {
+        setShut(true);
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+
+    if (transition === 'flicker' || transition === 'subliminal' || transition === 'swapping') {
+      setShut(true);
+      return;
+    }
+
+    setShut(false);
+  }, [transition, reducedMotion]);
+
+  useEffect(() => {
     setImageError(false);
   }, [subliminalImageUrl]);
 
   if (transition === 'idle') return null;
 
   const doorProgress = getElevatorDoorProgress(transition);
-  const isClosed = doorProgress >= 1;
+  const isClosed = transition === 'closing' ? shut : doorProgress >= 1;
   const subliminalMode = getSubliminalVisualMode(reducedMotion);
   const destination = targetFloor ?? floor;
   const goingUp = destination === 'L1';

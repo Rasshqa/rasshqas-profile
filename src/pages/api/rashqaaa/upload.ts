@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { isAdminAuthenticated } from '../../../lib/admin-auth';
 import {
+  MAX_UPLOAD_BYTES,
   getStorageConfig,
   normalizeUploadMode,
   processUploadedImage,
@@ -19,6 +20,17 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     });
   }
 
+  const contentLengthHeader = request.headers.get('content-length');
+  if (contentLengthHeader) {
+    const contentLength = Number(contentLengthHeader);
+    if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BYTES + 1024 * 1024) {
+      return new Response(
+        JSON.stringify({ ok: false, code: 'VALIDATION_ERROR', message: 'Ukuran file melebihi batas 8 MB.' }),
+        { status: 413, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+  }
+
   let formData: FormData;
   try {
     formData = await request.formData();
@@ -35,6 +47,13 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       status: 400,
       headers: { 'Content-Type': 'application/json' },
     });
+  }
+
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return new Response(
+      JSON.stringify({ ok: false, code: 'VALIDATION_ERROR', message: 'Ukuran file melebihi batas 8 MB.' }),
+      { status: 413, headers: { 'Content-Type': 'application/json' } },
+    );
   }
 
   const mode = normalizeUploadMode(formData.get('mode'));
@@ -76,9 +95,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     const msg = error instanceof Error ? error.message : 'UPLOAD_FAILED';
+    if (msg === 'SUPABASE_STORAGE_NOT_CONFIGURED') {
+      return new Response(
+        JSON.stringify({ ok: false, code: 'STORAGE_NOT_CONFIGURED', message: 'Storage is not configured.' }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    console.error('[api/rashqaaa/upload] Internal upload error:', error);
     return new Response(
-      JSON.stringify({ ok: false, code: 'UPLOAD_FAILED', message: msg }),
-      { status: msg === 'SUPABASE_STORAGE_NOT_CONFIGURED' ? 503 : 500, headers: { 'Content-Type': 'application/json' } },
+      JSON.stringify({ ok: false, code: 'UPLOAD_FAILED', message: 'Upload gagal diproses.' }),
+      { status: 500, headers: { 'Content-Type': 'application/json' } },
     );
   }
 };

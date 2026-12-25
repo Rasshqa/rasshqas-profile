@@ -7,9 +7,10 @@ import { listSkills } from '../lib/skills-store';
 
 export const prerender = false;
 
-const [data, initialItemsResult, skills] = await Promise.all([
+const [data, initialItemsResult, featuredProjectsResult, skills] = await Promise.all([
   loadPortfolioData(),
   listItems({ type: 'ALL', page: 1, limit: 16 }),
+  listItems({ type: 'PROJECT', featured: true, limit: 4 }),
   listSkills(),
 ]);
 
@@ -31,6 +32,7 @@ const labData = {
   initialItems: initialItemsResult.items,
   initialItemsTotal: initialItemsResult.total,
   initialItemsTotalPages: initialItemsResult.totalPages,
+  featuredProjects: featuredProjectsResult.items,
 };
 ---
 

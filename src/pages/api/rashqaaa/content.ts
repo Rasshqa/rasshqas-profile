@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { isAdminAuthenticated } from '../../../lib/admin-auth';
 import {
+  ContentValidationError,
   isAdminEditableContentKey,
   isDatabaseConfigured,
   loadPortfolioData,
@@ -58,8 +59,21 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
   } catch (error) {
+    if (error instanceof ContentValidationError) {
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          message: error.message,
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
     const isMissingDb =
       error instanceof Error && error.message === 'DATABASE_URL_NOT_CONFIGURED';
+    if (!isMissingDb) {
+      console.error('[api/rashqaaa/content] Save error:', error);
+    }
     return new Response(
       JSON.stringify({
         ok: false,

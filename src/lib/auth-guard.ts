@@ -1,10 +1,17 @@
 import { isAdminCookieHeaderAuthenticated } from './admin-auth';
 
-function normalizePathname(pathname: string): string {
-  if (pathname.length > 1 && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
+function normalizePathname(rawPathname: string): string | null {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rawPathname);
+  } catch {
+    return null;
   }
-  return pathname;
+  const collapsed = decoded.replace(/\/{2,}/g, '/');
+  if (collapsed.length > 1) {
+    return collapsed.replace(/\/+$/, '') || '/';
+  }
+  return collapsed;
 }
 
 export async function handleAuthGuard(
@@ -12,6 +19,15 @@ export async function handleAuthGuard(
   next: () => Response | Promise<Response>,
 ): Promise<Response> {
   const pathname = normalizePathname(new URL(context.request.url).pathname);
+  if (pathname === null) {
+    return new Response(
+      JSON.stringify({ ok: false, message: 'Bad Request' }),
+      {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      },
+    );
+  }
 
   const isAdminPage = pathname === '/rashqaaa' || pathname.startsWith('/rashqaaa/');
   const isLoginPage = pathname === '/rashqaaa/login';

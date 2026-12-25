@@ -1,13 +1,19 @@
 import type { FloorId } from './constants';
 
-type AudioOverrideKey = 'superlab' | 'elevatorSlide' | 'elevatorDing' | 'basement';
+export type AudioOverrideKey = 'superlab' | 'elevatorSlide' | 'elevatorDing' | 'basement';
 
-const OVERRIDE_PATHS: Record<AudioOverrideKey, string> = {
+const DEFAULT_OVERRIDE_PATHS: Record<AudioOverrideKey, string> = {
   superlab: '/audio/superlab.mp3',
   elevatorSlide: '/audio/elevator-slide.mp3',
   elevatorDing: '/audio/elevator-ding.mp3',
   basement: '/audio/basement.mp3',
 };
+
+export interface LabAudioEngineOptions {
+  /** Explicitly opt in to loading static /audio/*.mp3 overrides when files exist in public/audio/. */
+  enabledOverrides?: AudioOverrideKey[];
+  overridePaths?: Partial<Record<AudioOverrideKey, string>>;
+}
 
 const ACTIVE_MASTER_GAIN = 0.55;
 
@@ -40,10 +46,14 @@ export class LabAudioEngine {
   private masterGain: GainNode | null = null;
   private l1Gain: GainNode | null = null;
   private b1Gain: GainNode | null = null;
+  private l1ProceduralGain: GainNode | null = null;
+  private b1ProceduralGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private whiteNoiseBuffer: AudioBuffer | null = null;
   private activeSources: Array<AudioScheduledSourceNode> = [];
   private overrideBuffers: Partial<Record<AudioOverrideKey, AudioBuffer>> = {};
+  private enabledOverrides: Set<AudioOverrideKey>;
+  private overridePaths: Partial<Record<AudioOverrideKey, string>>;
   private dripTimer: number | null = null;
   private currentFloor: FloorId = 'L1';
   private muted = false;
@@ -53,6 +63,24 @@ export class LabAudioEngine {
   private l1OverrideNode: AudioBufferSourceNode | null = null;
   private b1OverrideNode: AudioBufferSourceNode | null = null;
   private disposed = false;
+
+  constructor(options?: LabAudioEngineOptions) {
+    this.enabledOverrides = new Set(options?.enabledOverrides ?? []);
+    this.overridePaths = { ...DEFAULT_OVERRIDE_PATHS, ...options?.overridePaths };
+  }
+
+  public registerOverrides(overrides: Partial<Record<AudioOverrideKey, string>>): void {
+    for (const [key, url] of Object.entries(overrides) as Array<[AudioOverrideKey, string | undefined]>) {
+      if (url) {
+        this.overridePaths[key] = url;
+        this.enabledOverrides.add(key);
+      }
+    }
+    if (this.unlocked && !this.disposed && this.enabledOverrides.size > 0) {
+      this.overrideLoadStarted = true;
+      void this.tryLoadOptionalOverrides();
+    }
+  }
 
   public unlock(): void {
     if (typeof window === 'undefined') return;
@@ -84,6 +112,14 @@ export class LabAudioEngine {
       this.b1Gain.gain.setValueAtTime(0, this.ctx.currentTime);
       this.b1Gain.connect(this.masterGain);
 
+      this.l1ProceduralGain = this.ctx.createGain();
+      this.l1ProceduralGain.gain.setValueAtTime(1, this.ctx.currentTime);
+      this.l1ProceduralGain.connect(this.l1Gain);
+
+      this.b1ProceduralGain = this.ctx.createGain();
+      this.b1ProceduralGain.gain.setValueAtTime(1, this.ctx.currentTime);
+      this.b1ProceduralGain.connect(this.b1Gain);
+
       this.noiseBuffer = createNoiseBuffer(this.ctx, 4);
       this.whiteNoiseBuffer = createWhiteNoiseBuffer(this.ctx, 2.5);
     }
@@ -98,7 +134,7 @@ export class LabAudioEngine {
       this.startAmbientBeds();
     }
 
-    if (!this.overrideLoadStarted) {
+    if (!this.overrideLoadStarted && this.enabledOverrides.size > 0) {
       this.overrideLoadStarted = true;
       void this.tryLoadOptionalOverrides();
     }
@@ -246,6 +282,8 @@ export class LabAudioEngine {
     this.masterGain = null;
     this.l1Gain = null;
     this.b1Gain = null;
+    this.l1ProceduralGain = null;
+    this.b1ProceduralGain = null;
     this.noiseBuffer = null;
     this.whiteNoiseBuffer = null;
     this.unlocked = false;
@@ -254,7 +292,7 @@ export class LabAudioEngine {
   }
 
   private startAmbientBeds(): void {
-    if (!this.ctx || !this.l1Gain || !this.b1Gain || !this.noiseBuffer || !this.whiteNoiseBuffer) {
+    if (!this.ctx || !this.l1ProceduralGain || !this.b1ProceduralGain || !this.noiseBuffer || !this.whiteNoiseBuffer) {
       return;
     }
     const ctx = this.ctx;
@@ -275,7 +313,7 @@ export class LabAudioEngine {
 
     l1Noise.connect(l1Band);
     l1Band.connect(l1NoiseGain);
-    l1NoiseGain.connect(this.l1Gain);
+    l1NoiseGain.connect(this.l1ProceduralGain);
     l1Noise.start();
     this.activeSources.push(l1Noise);
 
@@ -285,7 +323,7 @@ export class LabAudioEngine {
     const l1HumGain = ctx.createGain();
     l1HumGain.gain.setValueAtTime(0.032, ctx.currentTime);
     l1Hum.connect(l1HumGain);
-    l1HumGain.connect(this.l1Gain);
+    l1HumGain.connect(this.l1ProceduralGain);
     l1Hum.start();
     this.activeSources.push(l1Hum);
 
@@ -295,7 +333,7 @@ export class LabAudioEngine {
     const l1HarmonicGain = ctx.createGain();
     l1HarmonicGain.gain.setValueAtTime(0.012, ctx.currentTime);
     l1Harmonic.connect(l1HarmonicGain);
-    l1HarmonicGain.connect(this.l1Gain);
+    l1HarmonicGain.connect(this.l1ProceduralGain);
     l1Harmonic.start();
     this.activeSources.push(l1Harmonic);
 
@@ -314,7 +352,7 @@ export class LabAudioEngine {
 
     crtNoise.connect(crtHp);
     crtHp.connect(crtGain);
-    crtGain.connect(this.b1Gain);
+    crtGain.connect(this.b1ProceduralGain);
     crtNoise.start();
     this.activeSources.push(crtNoise);
 
@@ -324,7 +362,7 @@ export class LabAudioEngine {
     const b1DroneGain = ctx.createGain();
     b1DroneGain.gain.setValueAtTime(0.045, ctx.currentTime);
     b1Drone.connect(b1DroneGain);
-    b1DroneGain.connect(this.b1Gain);
+    b1DroneGain.connect(this.b1ProceduralGain);
     b1Drone.start();
     this.activeSources.push(b1Drone);
 
@@ -375,11 +413,15 @@ export class LabAudioEngine {
   }
 
   private async tryLoadOptionalOverrides(): Promise<void> {
-    if (!this.ctx || typeof fetch !== 'function') return;
+    if (!this.ctx || typeof fetch !== 'function' || this.enabledOverrides.size === 0) return;
 
-    const entries = Object.entries(OVERRIDE_PATHS) as Array<[AudioOverrideKey, string]>;
+    const entries = Array.from(this.enabledOverrides)
+      .map((key) => [key, this.overridePaths[key]] as const)
+      .filter((entry): entry is readonly [AudioOverrideKey, string] => Boolean(entry[1]));
+
     await Promise.all(
       entries.map(async ([key, url]) => {
+        if (this.overrideBuffers[key]) return;
         try {
           const res = await fetch(url, { method: 'GET' });
           if (!res.ok) return;
@@ -392,6 +434,7 @@ export class LabAudioEngine {
           this.overrideBuffers[key] = decoded;
 
           if (key === 'superlab' && this.l1Gain && !this.l1OverrideNode) {
+            this.l1ProceduralGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
             const src = this.ctx.createBufferSource();
             src.buffer = decoded;
             src.loop = true;
@@ -405,6 +448,7 @@ export class LabAudioEngine {
           }
 
           if (key === 'basement' && this.b1Gain && !this.b1OverrideNode) {
+            this.b1ProceduralGain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
             const src = this.ctx.createBufferSource();
             src.buffer = decoded;
             src.loop = true;

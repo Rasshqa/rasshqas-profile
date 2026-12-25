@@ -12,10 +12,18 @@ import { checkRateLimit } from '../../../lib/rate-limit';
 export const prerender = false;
 
 export const GET: APIRoute = async ({ cookies }) => {
+  const authenticated = isAdminAuthenticated(cookies);
+  if (!authenticated) {
+    return new Response(JSON.stringify({ authenticated: false }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
+
   const { configured, usingDefaultPassword } = getAdminConfig();
   return new Response(
     JSON.stringify({
-      authenticated: isAdminAuthenticated(cookies),
+      authenticated: true,
       configured,
       usingDefaultPassword,
       dbConnected: isDatabaseConfigured(),

@@ -140,4 +140,30 @@ describe('media-upload validation, sharp WebP pipeline, and storage cleanup', ()
       }),
     );
   });
+
+  it('rejects traversal, percent-encoding, query strings, hashes, and MIME/format mismatches', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
+
+    const badUrls = [
+      'https://demo.supabase.co/storage/v1/object/public/portfolio-media/items/%2e%2e/secret.webp',
+      'https://demo.supabase.co/storage/v1/object/public/portfolio-media/items/a.webp?token=1',
+      'https://demo.supabase.co/storage/v1/object/public/portfolio-media/items/a.webp#frag',
+      'https://demo.supabase.co/storage/v1/object/public/portfolio-media/other/a.webp',
+      'https://demo.supabase.co/storage/v1/object/public/portfolio-media/items/a.png',
+    ];
+
+    for (const bad of badUrls) {
+      expect(isOwnedStorageUrl(bad, TEST_STORAGE), bad).toBe(false);
+      expect(
+        await deleteOwnedStorageUrl(bad, { config: TEST_STORAGE, fetchImpl: fetchMock }),
+        bad,
+      ).toBe(false);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const png = await createSamplePng(64, 64, false);
+    await expect(validateUploadBuffer({ buffer: png, mimeType: 'image/jpeg' })).rejects.toThrow(
+      UploadValidationError,
+    );
+  });
 });

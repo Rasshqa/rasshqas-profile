@@ -1,4 +1,4 @@
-import { and, asc, count, eq, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, type SQL } from 'drizzle-orm';
 import { getDb } from '../db';
 import { items, type ItemRow } from '../db/schema';
 import {
@@ -8,6 +8,9 @@ import {
 } from '../data/portfolio';
 import { backfillLegacyContentIfEmpty, ensureCmsTables } from './content-store';
 import { sanitizePlainText } from './guestbook-store';
+import { sanitizeSafeUrl } from './url';
+
+export { sanitizeSafeUrl };
 
 export type ItemFilterType = 'ALL' | ItemType;
 
@@ -73,23 +76,6 @@ export function parseOptionalBoolean(raw: unknown): boolean | undefined {
   if (normalized === 'true' || normalized === '1') return true;
   if (normalized === 'false' || normalized === '0') return false;
   return undefined;
-}
-
-export function sanitizeSafeUrl(raw: unknown): string | null {
-  const value = String(raw ?? '').trim();
-  if (!value) return null;
-  if (value.startsWith('/')) {
-    return value.startsWith('//') ? null : value;
-  }
-  try {
-    const parsed = new URL(value);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
 }
 
 export function normalizeSlug(raw: unknown, fallbackTitle: string): string {
@@ -246,7 +232,7 @@ export async function listItems(query: ListItemsQuery = {}): Promise<ListItemsRe
       .select()
       .from(items)
       .where(whereClause)
-      .orderBy(asc(items.sortOrder), asc(items.createdAt))
+      .orderBy(asc(items.sortOrder), desc(items.createdAt))
       .limit(limit)
       .offset(offset);
 
@@ -270,7 +256,7 @@ export async function listAllItems(type?: ItemFilterType | string | null): Promi
       .sort(
         (a, b) =>
           a.sortOrder - b.sortOrder ||
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
 
   const db = getDb();
@@ -291,7 +277,7 @@ export async function listAllItems(type?: ItemFilterType | string | null): Promi
       .select()
       .from(items)
       .where(whereClause)
-      .orderBy(asc(items.sortOrder), asc(items.createdAt));
+      .orderBy(asc(items.sortOrder), desc(items.createdAt));
 
     return rows.map(mapRow);
   } catch {

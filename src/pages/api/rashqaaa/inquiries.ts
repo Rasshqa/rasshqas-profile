@@ -36,7 +36,8 @@ export const GET: APIRoute = async ({ cookies }) => {
       JSON.stringify({ ok: true, dbConnected: true, inquiries: rows }),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     );
-  } catch {
+  } catch (error) {
+    console.error('[api/rashqaaa/inquiries] Read error:', error);
     return new Response(
       JSON.stringify({ ok: false, message: 'Failed to read inquiries.' }),
       { status: 500, headers: { 'Content-Type': 'application/json' } },

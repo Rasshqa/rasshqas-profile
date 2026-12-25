@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { DEFAULT_BASEMENT_PROFILE, type BilingualText } from '../../../data/portfolio';
+import { DEFAULT_BASEMENT_PROFILE, type BilingualText, type Locale } from '../../../data/portfolio';
 import { ROOM_HEIGHT } from '../../../lib/lab/constants';
+import { usePreferences } from '../../../lib/preferences';
 import type { LabWorldData } from '../LabExperience';
 
 export interface BasementFloorProps {
@@ -141,8 +142,12 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
   return lines;
 }
 
-function createRulesWallTexture(rules: BilingualText[]): THREE.CanvasTexture | null {
+function createRulesWallTexture(
+  rules: BilingualText[],
+  locale: Locale,
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
+  const isId = locale === 'id';
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 480;
@@ -175,7 +180,7 @@ function createRulesWallTexture(rules: BilingualText[]): THREE.CanvasTexture | n
 
   ctx.fillStyle = '#E4E2D0';
   ctx.font = '700 44px "Chakra Petch", sans-serif';
-  ctx.fillText('BASEMENT RULES', 88, 97);
+  ctx.fillText(isId ? 'ATURAN BASEMENT' : 'BASEMENT RULES', 88, 97);
 
   ctx.strokeStyle = 'rgba(228, 226, 208, 0.25)';
   ctx.lineWidth = 2;
@@ -190,7 +195,13 @@ function createRulesWallTexture(rules: BilingualText[]): THREE.CanvasTexture | n
   if (openingRules.length === 0) {
     ctx.fillStyle = '#A4ACA9';
     ctx.font = '500 28px "IBM Plex Sans", sans-serif';
-    ctx.fillText('Inspect this wall to read personal notes & rules.', 64, y);
+    ctx.fillText(
+      isId
+        ? 'Periksa dinding ini untuk membaca catatan & aturan.'
+        : 'Inspect this wall to read personal notes & rules.',
+      64,
+      y,
+    );
   } else {
     openingRules.forEach((rule, index) => {
       if (y > 410) return;
@@ -200,7 +211,8 @@ function createRulesWallTexture(rules: BilingualText[]): THREE.CanvasTexture | n
 
       ctx.fillStyle = '#E4E2D0';
       ctx.font = '600 29px "IBM Plex Sans", sans-serif';
-      const lines = wrapLines(ctx, rule.en || rule.id, 815).slice(0, 2);
+      const ruleText = isId ? rule.id || rule.en : rule.en || rule.id;
+      const lines = wrapLines(ctx, ruleText, 815).slice(0, 2);
       lines.forEach((line, lineIdx) => {
         ctx.fillText(line, 128, y + lineIdx * 36);
       });
@@ -211,7 +223,7 @@ function createRulesWallTexture(rules: BilingualText[]): THREE.CanvasTexture | n
 
   ctx.fillStyle = 'rgba(228, 226, 208, 0.45)';
   ctx.font = '500 18px "JetBrains Mono", monospace';
-  ctx.fillText('[ E ] READ FULL WALL', 748, 434);
+  ctx.fillText(isId ? '[ E ] BACA SELENGKAPNYA' : '[ E ] READ FULL WALL', isId ? 700 : 748, 434);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -293,6 +305,7 @@ function createElevatorLedTexture(label: string): THREE.CanvasTexture | null {
 }
 
 export default function BasementFloor({ data }: BasementFloorProps) {
+  const { locale } = usePreferences();
   const height = ROOM_HEIGHT.B1;
   const rules = data?.basement?.rules ?? DEFAULT_BASEMENT_PROFILE.rules;
 
@@ -307,7 +320,7 @@ export default function BasementFloor({ data }: BasementFloorProps) {
 
   const floorTex = useMemo(() => createConcreteFloorTexture(), []);
   const wallTex = useMemo(() => createConcreteWallTexture(), []);
-  const rulesTex = useMemo(() => createRulesWallTexture(rules), [rules]);
+  const rulesTex = useMemo(() => createRulesWallTexture(rules, locale), [rules, locale]);
   const crtTex = useMemo(() => createCrtScreenTexture(), []);
   const elevatorLedTex = useMemo(() => createElevatorLedTexture('L1'), []);
 

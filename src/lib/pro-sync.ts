@@ -28,12 +28,13 @@ export function selectFeaturedProjects(
   items: PortfolioItemRecord[],
   fallbackCount = 4,
 ): PortfolioItemRecord[] {
+  const cap = Math.max(0, fallbackCount);
   const projects = items.filter((item) => item.type === 'PROJECT');
   const featured = projects.filter((item) => item.isFeatured);
   if (featured.length > 0) {
-    return featured;
+    return featured.slice(0, cap);
   }
-  return projects.slice(0, Math.max(0, fallbackCount));
+  return projects.slice(0, cap);
 }
 
 export function getLocalizedItemText(

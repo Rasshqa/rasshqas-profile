@@ -12,3 +12,6 @@ bun run test
 
 echo "==> Production build"
 bun run build
+
+echo "==> Bundle isolation check (/ and /cv must not leak /lab, zustand, or LabAudio)"
+node scripts/check-bundle-isolation.mjs

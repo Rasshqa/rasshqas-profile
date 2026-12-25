@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { AstroCookies } from 'astro';
 
 export const ADMIN_SESSION_COOKIE_NAME = 'rashqa_admin_session';
@@ -46,15 +46,16 @@ function signToken(issuedAt: string, secret: string): string {
   return createHmac('sha256', secret).update(`admin:${issuedAt}`).digest('hex');
 }
 
+function hashForEqual(value: string): Buffer {
+  return createHash('sha256').update(value, 'utf8').digest();
+}
+
 export function verifyPassword(input: string): boolean {
   if (!input) return false;
   const { configured, password } = getAdminConfig();
   if (!configured || !password) return false;
 
-  const a = Buffer.from(input);
-  const b = Buffer.from(password);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  return timingSafeEqual(hashForEqual(input), hashForEqual(password));
 }
 
 export function createAdminSessionToken(issuedAtMs = Date.now(), secretOverride?: string): string | null {
@@ -113,22 +114,28 @@ export function isAdminCookieHeaderAuthenticated(
   return verifyAdminSessionToken(parseAdminSessionCookie(cookieHeader), opts);
 }
 
+export function getAdminCookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    path: '/',
+    secure: isProductionRuntime() && process.env.ALLOW_INSECURE_COOKIE !== '1',
+  };
+}
+
 export function setAdminSessionCookie(cookies: AstroCookies) {
   const token = createAdminSessionToken();
   if (!token) {
     throw new Error('ADMIN_AUTH_NOT_CONFIGURED');
   }
   cookies.set(ADMIN_SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    path: '/',
+    ...getAdminCookieOptions(),
     maxAge: ADMIN_SESSION_TTL_SECONDS,
-    secure: isProductionRuntime() && Boolean(process.env.VERCEL || process.env.HTTPS),
   });
 }
 
 export function clearAdminSessionCookie(cookies: AstroCookies) {
-  cookies.delete(ADMIN_SESSION_COOKIE_NAME, { path: '/' });
+  cookies.delete(ADMIN_SESSION_COOKIE_NAME, getAdminCookieOptions());
 }
 
 export function isAdminAuthenticated(cookies: AstroCookies): boolean {

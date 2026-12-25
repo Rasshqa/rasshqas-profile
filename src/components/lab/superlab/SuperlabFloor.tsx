@@ -315,6 +315,10 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
   }, [height]);
 
   const initialItems = data?.initialItems ?? [];
+  const featuredProjects =
+    data?.featuredProjects && data.featuredProjects.length > 0
+      ? data.featuredProjects
+      : initialItems;
   const initialTotal = data?.initialItemsTotal ?? initialItems.length;
   const initialTotalPages = data?.initialItemsTotalPages ?? 1;
   const skills = data?.skills ?? [];
@@ -454,7 +458,7 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
         initialTotalPages={initialTotalPages}
       />
       <PeriodicBoard skills={skills} />
-      <ExperimentDesk items={initialItems} />
+      <ExperimentDesk items={featuredProjects} />
       <LabTerminal records={records} books={books} />
       <IndustrialElevatorFacade />
     </group>

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { APIContext } from 'astro';
 import { DEFAULT_PORTFOLIO_ITEMS, type PortfolioItemRecord } from '../src/data/portfolio';
+import { ContentValidationError, sanitizeContentSectionPayload } from '../src/lib/content-store';
 import { sanitizePlainText } from '../src/lib/guestbook-store';
 import { filterAndPaginateItems } from '../src/lib/items-store';
 import { resetInMemoryRateLimits } from '../src/lib/rate-limit';
+import { sanitizeEmail, sanitizeSafeUrl } from '../src/lib/url';
 import { GET as getItems } from '../src/pages/api/items';
 import { GET as getSkills } from '../src/pages/api/skills';
 import { GET as getGuestbook, GUESTBOOK_RATE_LIMIT, POST as postGuestbook } from '../src/pages/api/guestbook';
@@ -156,5 +158,39 @@ describe('public APIs and filtering helpers', () => {
     );
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+
+  it('sanitizes safe URLs and rejects javascript:, data:, and protocol-relative URLs in site_content', () => {
+    expect(sanitizeSafeUrl('https://example.com/demo')).toBe('https://example.com/demo');
+    expect(sanitizeSafeUrl('/images/cover.webp')).toBe('/images/cover.webp');
+    expect(sanitizeSafeUrl('javascript:alert(1)')).toBeNull();
+    expect(sanitizeSafeUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(sanitizeSafeUrl('//evil.example/x.js')).toBeNull();
+    expect(sanitizeEmail('not-an-email')).toBeNull();
+    expect(sanitizeEmail('hello@example.com')).toBe('hello@example.com');
+
+    expect(() =>
+      sanitizeContentSectionPayload(
+        'basement',
+        { hologramCutoutUrl: 'javascript:alert(1)' },
+        { strict: true },
+      ),
+    ).toThrow(ContentValidationError);
+
+    expect(() =>
+      sanitizeContentSectionPayload(
+        'profile',
+        { contacts: { email: 'bad-email' } },
+        { strict: true },
+      ),
+    ).toThrow(ContentValidationError);
+
+    const relaxed = sanitizeContentSectionPayload(
+      'records',
+      [{ docLinkUrl: 'javascript:alert(1)', docImageUrl: 'data:image/svg+xml,<svg/>' }],
+      { strict: false },
+    );
+    expect(relaxed[0].docLinkUrl).toBeUndefined();
+    expect(relaxed[0].docImageUrl).toBeUndefined();
   });
 });

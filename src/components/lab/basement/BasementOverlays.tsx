@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -212,6 +213,30 @@ export default function BasementOverlays({
   // Contact booth tab state
   const [contactTab, setContactTab] = useState<ContactTab>('brief');
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const briefTabRef = useRef<HTMLButtonElement | null>(null);
+  const guestbookTabRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleContactTabKeyDown = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    current: ContactTab,
+  ) => {
+    let next: ContactTab | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      next = current === 'brief' ? 'guestbook' : 'brief';
+    } else if (event.key === 'Home') {
+      next = 'brief';
+    } else if (event.key === 'End') {
+      next = 'guestbook';
+    }
+    if (!next) return;
+    event.preventDefault();
+    setContactTab(next);
+    if (next === 'brief') {
+      briefTabRef.current?.focus();
+    } else {
+      guestbookTabRef.current?.focus();
+    }
+  };
 
   // Project Inquiry form state (matches Pro Page /api/inquiry contract)
   const [clientName, setClientName] = useState('');
@@ -646,10 +671,15 @@ export default function BasementOverlays({
         className="mb-6 flex flex-wrap gap-2 border-b border-[#6B787B]/30 pb-3"
       >
         <button
+          ref={briefTabRef}
+          id="b1-tab-brief"
           type="button"
           role="tab"
           aria-selected={contactTab === 'brief'}
+          aria-controls="b1-panel-brief"
+          tabIndex={contactTab === 'brief' ? 0 : -1}
           onClick={() => setContactTab('brief')}
+          onKeyDown={(e) => handleContactTabKeyDown(e, 'brief')}
           className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-5 text-sm font-semibold transition-colors ${
             contactTab === 'brief'
               ? 'bg-[#8A1C2B] text-[#F5F3E6]'
@@ -659,10 +689,15 @@ export default function BasementOverlays({
           {isId ? 'Tautan & Brief Proyek' : 'Links & Project Brief'}
         </button>
         <button
+          ref={guestbookTabRef}
+          id="b1-tab-guestbook"
           type="button"
           role="tab"
           aria-selected={contactTab === 'guestbook'}
+          aria-controls="b1-panel-guestbook"
+          tabIndex={contactTab === 'guestbook' ? 0 : -1}
           onClick={() => setContactTab('guestbook')}
+          onKeyDown={(e) => handleContactTabKeyDown(e, 'guestbook')}
           className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors ${
             contactTab === 'guestbook'
               ? 'bg-[#8A1C2B] text-[#F5F3E6]'
@@ -677,7 +712,12 @@ export default function BasementOverlays({
       </div>
 
       {contactTab === 'brief' ? (
-        <div role="tabpanel" className="space-y-6">
+        <div
+          id="b1-panel-brief"
+          role="tabpanel"
+          aria-labelledby="b1-tab-brief"
+          className="space-y-6"
+        >
           {/* Social links & direct email */}
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -899,7 +939,12 @@ export default function BasementOverlays({
           </form>
         </div>
       ) : (
-        <div role="tabpanel" className="space-y-6">
+        <div
+          id="b1-panel-guestbook"
+          role="tabpanel"
+          aria-labelledby="b1-tab-guestbook"
+          className="space-y-6"
+        >
           {/* Guestbook Submission Form */}
           <form
             onSubmit={handleGuestbookSubmit}

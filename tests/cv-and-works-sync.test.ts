@@ -88,6 +88,18 @@ describe('pro-sync helpers for / and /cv', () => {
     ]);
   });
 
+  it('caps featured PROJECT items at fallbackCount (<= 4) to keep /cv compact', () => {
+    const items = Array.from({ length: 6 }, (_, i) =>
+      makeItem({ id: `f${i + 1}`, type: 'PROJECT', isFeatured: true }),
+    );
+    expect(selectFeaturedProjects(items, 4).map((item) => item.id)).toEqual([
+      'f1',
+      'f2',
+      'f3',
+      'f4',
+    ]);
+  });
+
   it('never treats null or out-of-range skill levels as displayable scores', () => {
     expect(hasExplicitSkillLevel(null)).toBe(false);
     expect(hasExplicitSkillLevel(undefined)).toBe(false);

@@ -138,9 +138,15 @@ function StationModalShell({
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (paused) return;
     const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeBtnRef.current?.focus();
+    return () => {
+      if (prev && typeof prev.focus === 'function') prev.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
 
     const handleTab = (event: KeyboardEvent) => {
       if (event.key !== 'Tab' || !dialogRef.current) return;
@@ -167,7 +173,6 @@ function StationModalShell({
     window.addEventListener('keydown', handleTab);
     return () => {
       window.removeEventListener('keydown', handleTab);
-      if (prev && typeof prev.focus === 'function') prev.focus();
     };
   }, [paused]);
 
@@ -760,10 +765,11 @@ export default function SuperlabOverlays({
     if (!selectedItemId) return null;
     return (
       spiralItems.find((item) => item.id === selectedItemId) ??
+      data?.featuredProjects?.find((item) => item.id === selectedItemId) ??
       data?.initialItems.find((item) => item.id === selectedItemId) ??
       null
     );
-  }, [data?.initialItems, selectedItemId, spiralItems]);
+  }, [data?.featuredProjects, data?.initialItems, selectedItemId, spiralItems]);
 
   // Single authoritative keyboard handler:
   // Escape closes DetailModal FIRST, then exits Focus Mode / station overlay.
@@ -829,7 +835,11 @@ export default function SuperlabOverlays({
           paused={Boolean(selectedItem)}
         >
           <ExperimentDeskContent
-            items={data?.initialItems ?? spiralItems}
+            items={
+              data?.featuredProjects && data.featuredProjects.length > 0
+                ? data.featuredProjects
+                : (data?.initialItems ?? spiralItems)
+            }
             onSelectItem={(id) => setSelectedItemId(id)}
           />
         </StationModalShell>

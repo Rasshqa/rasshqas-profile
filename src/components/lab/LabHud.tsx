@@ -168,7 +168,8 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
                 {nearbyMeta.label[locale]}
               </span>
               <span className="text-xs text-[#A4ACA9]">
-                {isId ? 'Tekan E / Ketuk Periksa' : 'Press E / Tap Inspect'} ·{' '}
+                <span className="sm:hidden">{isId ? 'Ketuk Periksa' : 'Tap Inspect'}</span>
+                <span className="hidden sm:inline">{isId ? 'Tekan E' : 'Press E'}</span> ·{' '}
                 {nearbyMeta.actionHint[locale]}
               </span>
             </div>
