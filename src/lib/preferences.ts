@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Locale } from '../data/portfolio';
+import {
+  LOCALE_COOKIE_NAME,
+  buildLocaleCookie,
+  isLocale,
+  parseLocaleCookie,
+} from './locale';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -8,19 +14,30 @@ interface PreferencesState {
   theme: ThemeMode;
 }
 
-const LOCALE_KEY = 'rashqa_locale';
 const THEME_KEY = 'rashqa_theme';
 const EVENT_NAME = 'rashqa:preferences';
 
 export function readPreferences(): PreferencesState {
   if (typeof window === 'undefined') {
-    return { locale: 'id', theme: 'light' };
+    return { locale: 'en', theme: 'light' };
   }
 
-  const savedLocale = window.localStorage.getItem(LOCALE_KEY);
+  const cookieLocale =
+    typeof document !== 'undefined' ? parseLocaleCookie(document.cookie) : null;
+  const savedLocale = window.localStorage.getItem(LOCALE_COOKIE_NAME);
+  const htmlLang =
+    typeof document !== 'undefined' ? document.documentElement.lang : undefined;
   const savedTheme = window.localStorage.getItem(THEME_KEY);
 
-  const locale: Locale = savedLocale === 'en' ? 'en' : 'id';
+  let locale: Locale = 'en';
+  if (cookieLocale !== null) {
+    locale = cookieLocale;
+  } else if (isLocale(savedLocale)) {
+    locale = savedLocale;
+  } else if (isLocale(htmlLang)) {
+    locale = htmlLang;
+  }
+
   const theme: ThemeMode = savedTheme === 'dark' ? 'dark' : 'light';
 
   return { locale, theme };
@@ -34,8 +51,11 @@ export function applyPreferences(next: Partial<PreferencesState>) {
     theme: next.theme ?? current.theme,
   };
 
-  window.localStorage.setItem(LOCALE_KEY, merged.locale);
+  window.localStorage.setItem(LOCALE_COOKIE_NAME, merged.locale);
   window.localStorage.setItem(THEME_KEY, merged.theme);
+  if (next.locale !== undefined || !parseLocaleCookie(document.cookie)) {
+    document.cookie = buildLocaleCookie(merged.locale);
+  }
   document.documentElement.dataset.theme = merged.theme;
   document.documentElement.lang = merged.locale;
 
@@ -48,7 +68,7 @@ export function usePreferences(): PreferencesState & {
   toggleTheme: () => void;
   toggleLocale: () => void;
 } {
-  const [state, setState] = useState<PreferencesState>({ locale: 'id', theme: 'light' });
+  const [state, setState] = useState<PreferencesState>({ locale: 'en', theme: 'light' });
 
   useEffect(() => {
     setState(readPreferences());

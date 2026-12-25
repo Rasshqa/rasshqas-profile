@@ -10,10 +10,12 @@ const {
   title = 'Rashqa Andrean Fitrah Sulaeman | Full Stack & Mobile Developer',
   description = 'Portfolio & development studio by Rashqa Andrean Fitrah Sulaeman (Full Stack & Mobile Developer).',
 } = Astro.props;
+
+const locale = Astro.locals.locale ?? 'en';
 ---
 
 <!doctype html>
-<html lang="id" data-theme="light">
+<html lang={locale} data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -32,14 +34,41 @@ const {
       (function () {
         try {
           var savedTheme = localStorage.getItem('rashqa_theme');
-          var savedLocale = localStorage.getItem('rashqa_locale');
           var theme = savedTheme === 'dark' ? 'dark' : 'light';
-          var locale = savedLocale === 'en' ? 'en' : 'id';
+          var cookieLocale = null;
+          var pairs = document.cookie ? document.cookie.split(';') : [];
+          for (var i = 0; i < pairs.length; i++) {
+            var trimmed = pairs[i].trim();
+            if (!trimmed) continue;
+            var eqIndex = trimmed.indexOf('=');
+            if (eqIndex === -1) continue;
+            var key = trimmed.slice(0, eqIndex).trim();
+            if (key === 'rashqa_locale') {
+              var val = trimmed.slice(eqIndex + 1).trim();
+              if (val === 'id' || val === 'en') {
+                cookieLocale = val;
+              }
+              break;
+            }
+          }
+
+          var savedLocale = localStorage.getItem('rashqa_locale');
+          var htmlLang = document.documentElement.lang;
+          var locale = 'en';
+          if (cookieLocale) {
+            locale = cookieLocale;
+            localStorage.setItem('rashqa_locale', locale);
+          } else if (savedLocale === 'id' || savedLocale === 'en') {
+            locale = savedLocale;
+          } else if (htmlLang === 'id' || htmlLang === 'en') {
+            locale = htmlLang;
+          }
+
           document.documentElement.dataset.theme = theme;
           document.documentElement.lang = locale;
         } catch (_e) {
           document.documentElement.dataset.theme = 'light';
-          document.documentElement.lang = 'id';
+          document.documentElement.lang = 'en';
         }
       })();
     </script>
