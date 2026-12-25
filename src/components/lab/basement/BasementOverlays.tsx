@@ -1,7 +1,20 @@
-import { useEffect } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import {
+  DEFAULT_BASEMENT_PROFILE,
+  PROFILE,
+  SERVICES,
+  type GuestbookRecord,
+} from '../../../data/portfolio';
 import { STATIONS_BY_ID, type StationId } from '../../../lib/lab/constants';
 import { usePreferences } from '../../../lib/preferences';
-
+import { GitHubIcon, InstagramIcon, LinkedInIcon, MailIcon } from '../../SocialIcons';
 import type { LabWorldData } from '../LabExperience';
 
 export interface BasementOverlaysProps {
@@ -10,65 +23,1037 @@ export interface BasementOverlaysProps {
   data?: LabWorldData;
 }
 
+type ContactTab = 'brief' | 'guestbook';
+
+interface GuestbookEntryDTO {
+  id: string;
+  name: string;
+  message: string;
+  createdAt: string | Date;
+}
+
+interface FeedbackState {
+  type: 'idle' | 'submitting' | 'success' | 'fallback' | 'error';
+  message: string;
+}
+
 const B1_OVERLAY_STATIONS = new Set<StationId>(['rules', 'retro', 'contact']);
 
-/**
- * Placeholder station overlay for B1 - Basement.
- * Wave 2 Ticket 06 replaces this with the Rules Wall biography overlay,
- * Retro Corner (CRT TV & Radio), and Contact Booth (inquiry + guestbook wall).
- */
-export default function BasementOverlays({ activeStation, onClose }: BasementOverlaysProps) {
-  const { locale } = usePreferences();
-  const isId = locale === 'id';
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  const selectors = [
+    'a[href]',
+    'button:not([disabled])',
+    'input:not([disabled])',
+    'select:not([disabled])',
+    'textarea:not([disabled])',
+    '[tabindex]:not([tabindex="-1"])',
+  ].join(', ');
+  return Array.from(container.querySelectorAll<HTMLElement>(selectors)).filter(
+    (el) => el.offsetParent !== null || el === document.activeElement,
+  );
+}
 
-  const isVisible = activeStation !== null && B1_OVERLAY_STATIONS.has(activeStation);
+function CloseIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
+function formatGuestbookDate(value: string | Date, locale: 'en' | 'id'): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+interface ModalShellProps {
+  title: string;
+  accentColor: string;
+  onClose: () => void;
+  closeLabel: string;
+  maxWidthClass?: string;
+  children: ReactNode;
+}
+
+function ModalShell({
+  title,
+  accentColor,
+  onClose,
+  closeLabel,
+  maxWidthClass = 'max-w-2xl',
+  children,
+}: ModalShellProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (!isVisible) return;
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButtonRef.current?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
+        return;
+      }
+
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusable = getFocusableElements(dialogRef.current);
+        if (focusable.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey) {
+          if (active === first || !dialogRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialogRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isVisible, onClose]);
-
-  if (!isVisible || !activeStation) return null;
-
-  const meta = STATIONS_BY_ID[activeStation];
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      restoreFocusRef.current?.focus?.();
+    };
+  }, [onClose]);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={meta.label[locale]}
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#0B0D0C]/75 p-4"
+      aria-label={title}
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#070808]/82 p-3 sm:p-5"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md border border-[#6B787B] bg-[#141819] p-6 text-[#E4E2D0] shadow-[0_24px_64px_rgba(0,0,0,0.6)]">
-        <h2 className="font-industrial text-2xl font-bold text-[#E4E2D0]">
-          {meta.label[locale]}
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#A4ACA9]">
-          {isId
-            ? 'Slot antarmuka Basement siap diisi pada Ticket 06. Tekan Esc atau tombol di bawah untuk kembali berjalan.'
-            : 'This Basement station slot is wired for Ticket 06. Press Esc or the button below to resume exploring.'}
-        </p>
+      <div
+        ref={dialogRef}
+        className={`flex max-h-[88dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-[14px] border border-[#6B787B]/70 bg-[#141716] text-[#E4E2D0] shadow-[0_24px_72px_rgba(0,0,0,0.68)]`}
+      >
+        <div className="flex items-center justify-between gap-4 border-b border-[#6B787B]/35 px-5 py-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="inline-block h-3 w-3 rounded-[2px]"
+              style={{ backgroundColor: accentColor }}
+            />
+            <h2 className="font-industrial text-xl font-bold tracking-wide text-[#E4E2D0] sm:text-2xl">
+              {title}
+            </h2>
+          </div>
 
-        <div className="mt-6 flex justify-end">
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#8A1C2B] px-5 text-sm font-semibold text-[#F5F3E6] transition-colors hover:bg-[#a32234]"
+            aria-label={closeLabel}
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-3.5 text-xs font-semibold text-[#E4E2D0] transition-colors hover:border-[#E4E2D0]"
           >
-            {isId ? 'Tutup (Esc)' : 'Close (Esc)'}
+            <CloseIcon />
+            <span className="hidden sm:inline">Esc</span>
           </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">
+          {children}
         </div>
       </div>
     </div>
+  );
+}
+
+export default function BasementOverlays({
+  activeStation,
+  onClose,
+  data,
+}: BasementOverlaysProps) {
+  const { locale } = usePreferences();
+  const isId = locale === 'id';
+
+  const isVisible = activeStation !== null && B1_OVERLAY_STATIONS.has(activeStation);
+  const basement = data?.basement ?? DEFAULT_BASEMENT_PROFILE;
+  const profile = data?.profile ?? PROFILE;
+  const services = data?.services ?? SERVICES;
+
+  // Contact booth tab state
+  const [contactTab, setContactTab] = useState<ContactTab>('brief');
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  // Project Inquiry form state (matches Pro Page /api/inquiry contract)
+  const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [companyOrOrg, setCompanyOrOrg] = useState('');
+  const [serviceType, setServiceType] = useState('');
+  const [timelineTarget, setTimelineTarget] = useState('');
+  const [projectSummary, setProjectSummary] = useState('');
+  const [inquiryFeedback, setInquiryFeedback] = useState<FeedbackState>({
+    type: 'idle',
+    message: '',
+  });
+
+  // Guestbook state
+  const [entries, setEntries] = useState<GuestbookEntryDTO[]>([]);
+  const [guestbookLoading, setGuestbookLoading] = useState(false);
+  const [guestbookLoadError, setGuestbookLoadError] = useState<string | null>(null);
+  const [gbName, setGbName] = useState('');
+  const [gbMessage, setGbMessage] = useState('');
+  const [gbFeedback, setGbFeedback] = useState<FeedbackState>({
+    type: 'idle',
+    message: '',
+  });
+
+  const fetchGuestbook = useCallback(async () => {
+    setGuestbookLoading(true);
+    setGuestbookLoadError(null);
+    try {
+      const response = await fetch('/api/guestbook?limit=50', { method: 'GET' });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok) {
+        throw new Error(
+          isId
+            ? 'Gagal memuat catatan buku tamu.'
+            : 'Failed to load guestbook entries.',
+        );
+      }
+      const list = Array.isArray(payload.entries)
+        ? (payload.entries as Array<GuestbookRecord | GuestbookEntryDTO>)
+        : [];
+      setEntries(list);
+    } catch {
+      setGuestbookLoadError(
+        isId
+          ? 'Buku tamu sedang tidak dapat dimuat. Coba muat ulang beberapa saat lagi.'
+          : 'Unable to load the guestbook right now. Please retry shortly.',
+      );
+    } finally {
+      setGuestbookLoading(false);
+    }
+  }, [isId]);
+
+  useEffect(() => {
+    if (activeStation === 'contact') {
+      void fetchGuestbook();
+    }
+  }, [activeStation, fetchGuestbook]);
+
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(
+      `[Brief] ${serviceType || 'Project'} - ${clientName || 'Client'}`,
+    );
+    const body = [
+      `Name: ${clientName}`,
+      `Email: ${clientEmail}`,
+      companyOrOrg ? `Org: ${companyOrOrg}` : '',
+      `Service: ${serviceType}`,
+      timelineTarget ? `Timeline: ${timelineTarget}` : '',
+      '',
+      projectSummary,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return `mailto:${profile.contacts.email}?subject=${subject}&body=${encodeURIComponent(body)}`;
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(profile.contacts.email);
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 2200);
+    } catch {
+      window.location.href = `mailto:${profile.contacts.email}`;
+    }
+  };
+
+  const handleInquirySubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setInquiryFeedback({
+      type: 'submitting',
+      message: isId ? 'Mengirim brief...' : 'Sending brief...',
+    });
+
+    try {
+      const response = await fetch('/api/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          clientName,
+          clientEmail,
+          companyOrOrg,
+          serviceType,
+          timelineTarget,
+          projectSummary,
+          preferredLocale: locale,
+        }),
+      });
+
+      const payload = await response.json().catch(() => null);
+      const localizedMsg =
+        payload?.message?.[locale] ||
+        (isId ? 'Gagal memproses formulir.' : 'Failed to submit form.');
+
+      if (response.ok && payload?.ok) {
+        setInquiryFeedback({ type: 'success', message: localizedMsg });
+        setClientName('');
+        setClientEmail('');
+        setCompanyOrOrg('');
+        setServiceType('');
+        setTimelineTarget('');
+        setProjectSummary('');
+        return;
+      }
+
+      if (payload?.code === 'DB_NOT_CONFIGURED' || response.status === 503) {
+        setInquiryFeedback({ type: 'fallback', message: localizedMsg });
+        return;
+      }
+
+      setInquiryFeedback({ type: 'error', message: localizedMsg });
+    } catch {
+      setInquiryFeedback({
+        type: 'error',
+        message: isId
+          ? 'Gagal terhubung ke server. Silakan gunakan tombol email di bawah.'
+          : 'Network error. You can send this brief via email below.',
+      });
+    }
+  };
+
+  const handleGuestbookSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const trimmedName = gbName.trim();
+    const trimmedMessage = gbMessage.trim();
+
+    if (trimmedName.length < 1 || trimmedName.length > 80) {
+      setGbFeedback({
+        type: 'error',
+        message: isId
+          ? 'Nama harus diisi antara 1 hingga 80 karakter.'
+          : 'Name must be between 1 and 80 characters.',
+      });
+      return;
+    }
+
+    if (trimmedMessage.length < 1 || trimmedMessage.length > 500) {
+      setGbFeedback({
+        type: 'error',
+        message: isId
+          ? 'Pesan harus diisi antara 1 hingga 500 karakter.'
+          : 'Message must be between 1 and 500 characters.',
+      });
+      return;
+    }
+
+    setGbFeedback({
+      type: 'submitting',
+      message: isId ? 'Menyimpan pesan...' : 'Posting entry...',
+    });
+
+    try {
+      const response = await fetch('/api/guestbook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          message: trimmedMessage,
+        }),
+      });
+
+      const payload = await response.json().catch(() => null);
+
+      if (response.status === 201 && payload?.ok && payload.entry) {
+        const created = payload.entry as GuestbookEntryDTO;
+        setEntries((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+        setGbName('');
+        setGbMessage('');
+        setGbFeedback({
+          type: 'success',
+          message: isId
+            ? 'Pesan Anda langsung terpampang di dinding buku tamu.'
+            : 'Your message is now live on the guestbook wall.',
+        });
+        return;
+      }
+
+      if (response.status === 429) {
+        const retryAfter = response.headers.get('Retry-After');
+        setGbFeedback({
+          type: 'error',
+          message: isId
+            ? `Terlalu banyak pesan dikirim. Tunggu ${retryAfter ? `${retryAfter} detik` : 'beberapa menit'} lalu coba lagi.`
+            : `Rate limit reached. Please wait ${retryAfter ? `${retryAfter}s` : 'a few minutes'} before posting again.`,
+        });
+        return;
+      }
+
+      if (response.status === 503 || payload?.code === 'DB_NOT_CONFIGURED') {
+        setGbFeedback({
+          type: 'fallback',
+          message: isId
+            ? 'Database buku tamu belum terhubung (DATABASE_URL offline). Pesan belum dapat disimpan saat ini.'
+            : 'The guestbook database is currently offline (DATABASE_URL not configured).',
+        });
+        return;
+      }
+
+      if (response.status === 400) {
+        const field = payload?.field;
+        const msg =
+          field === 'name'
+            ? isId
+              ? 'Nama harus antara 1 dan 80 karakter.'
+              : 'Name must be between 1 and 80 characters.'
+            : field === 'message'
+              ? isId
+                ? 'Pesan harus antara 1 dan 500 karakter.'
+                : 'Message must be between 1 and 500 characters.'
+              : isId
+                ? 'Data buku tamu tidak valid. Periksa kembali isian Anda.'
+                : 'Invalid guestbook entry. Please check your input.';
+        setGbFeedback({ type: 'error', message: msg });
+        return;
+      }
+
+      setGbFeedback({
+        type: 'error',
+        message: isId
+          ? 'Gagal menyimpan pesan buku tamu.'
+          : 'Failed to save guestbook entry.',
+      });
+    } catch {
+      setGbFeedback({
+        type: 'error',
+        message: isId
+          ? 'Tidak dapat terhubung ke server.'
+          : 'Could not reach the server.',
+      });
+    }
+  };
+
+  if (!isVisible || !activeStation) return null;
+
+  const meta = STATIONS_BY_ID[activeStation];
+  const closeLabel = isId ? 'Tutup (Esc)' : 'Close (Esc)';
+
+  // ========================
+  // RULES WALL OVERLAY
+  // ========================
+  if (activeStation === 'rules') {
+    return (
+      <ModalShell
+        title={meta.label[locale]}
+        accentColor="#DC7D91"
+        onClose={onClose}
+        closeLabel={closeLabel}
+      >
+        <div className="space-y-7">
+          <div className="rounded-[12px] border border-[#E4E2D0]/20 bg-[#1B1F1D] p-5">
+            <h3 className="font-industrial text-base font-bold tracking-wide text-[#DC7D91]">
+              {isId ? 'Catatan Pribadi' : 'Personal Bio'}
+            </h3>
+            <p className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[#E4E2D0] sm:text-[15px]">
+              {basement.bioPersonal[locale]}
+            </p>
+          </div>
+
+          <div>
+            <h3 className="font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
+              {isId ? 'Aturan Dasar' : 'House Rules'}
+            </h3>
+
+            {basement.rules.length === 0 ? (
+              <p className="mt-3 text-sm text-[#A4ACA9]">
+                {isId ? 'Belum ada aturan yang ditulis.' : 'No rules posted yet.'}
+              </p>
+            ) : (
+              <ol className="mt-3.5 space-y-3">
+                {basement.rules.map((rule, index) => (
+                  <li
+                    key={`${index}-${rule.en.slice(0, 12)}`}
+                    className="flex items-start gap-4 rounded-[12px] border border-[#6B787B]/35 bg-[#101312] px-4 py-3.5"
+                  >
+                    <span className="font-mono-code mt-0.5 text-sm font-bold text-[#DC7D91] tabular-nums">
+                      #{index + 1}
+                    </span>
+                    <span className="max-w-[65ch] text-sm leading-relaxed font-medium text-[#E4E2D0]">
+                      {rule[locale]}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+        </div>
+      </ModalShell>
+    );
+  }
+
+  // ========================
+  // RETRO CORNER OVERLAY
+  // ========================
+  if (activeStation === 'retro') {
+    return (
+      <ModalShell
+        title={meta.label[locale]}
+        accentColor="#78D6C6"
+        onClose={onClose}
+        closeLabel={closeLabel}
+      >
+        <div className="space-y-6">
+          {/* Hobbies */}
+          <section className="rounded-[12px] border border-[#78D6C6]/35 bg-[#0F1716] p-5">
+            <h3 className="font-industrial text-base font-bold tracking-wide text-[#78D6C6]">
+              {isId ? 'Hobi & Ketertarikan' : 'Hobbies & Interests'}
+            </h3>
+            {basement.hobbies.length === 0 ? (
+              <p className="mt-2.5 text-sm text-[#A4ACA9]">
+                {isId ? 'Belum ada daftar hobi.' : 'No hobbies listed yet.'}
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2.5">
+                {basement.hobbies.map((hobby, index) => (
+                  <li
+                    key={`${index}-${hobby.en.slice(0, 12)}`}
+                    className="flex items-start gap-3 text-sm leading-relaxed text-[#E4E2D0]"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="#78D6C6"
+                      strokeWidth="2"
+                      className="mt-1 shrink-0"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 3l6 5-6 5" />
+                    </svg>
+                    <span>{hobby[locale]}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Favorite Movies & Series */}
+          <section className="rounded-[12px] border border-[#6B787B]/35 bg-[#101312] p-5">
+            <h3 className="font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
+              {isId ? 'Film & Serial Favorit' : 'Favorite Films & Series'}
+            </h3>
+            {basement.favoriteMovies.length === 0 ? (
+              <p className="mt-2.5 text-sm text-[#A4ACA9]">
+                {isId ? 'Belum ada judul favorit.' : 'No titles listed yet.'}
+              </p>
+            ) : (
+              <div className="mt-3.5 flex flex-wrap gap-2.5">
+                {basement.favoriteMovies.map((movie, index) => (
+                  <span
+                    key={`${movie}-${index}`}
+                    className="inline-flex min-h-[38px] items-center rounded-full border border-[#6B787B]/55 bg-[#181C1B] px-4 text-sm font-medium text-[#E4E2D0]"
+                  >
+                    {movie}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Playlist Tracks */}
+          <section className="rounded-[12px] border border-[#6B787B]/35 bg-[#101312] p-5">
+            <h3 className="font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
+              {isId ? 'Daftar Putar' : 'Playlist Rotation'}
+            </h3>
+            {basement.playlistTracks.length === 0 ? (
+              <p className="mt-2.5 text-sm text-[#A4ACA9]">
+                {isId ? 'Daftar putar kosong.' : 'No tracks listed yet.'}
+              </p>
+            ) : (
+              <ol className="mt-3 divide-y divide-[#6B787B]/25">
+                {basement.playlistTracks.map((track, index) => (
+                  <li
+                    key={`${track.title}-${track.artist}-${index}`}
+                    className="flex items-center gap-4 py-3"
+                  >
+                    <span className="font-mono-code w-7 text-xs font-semibold text-[#78D6C6] tabular-nums">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-[#E4E2D0]">
+                        {track.title}
+                      </p>
+                      <p className="truncate text-xs text-[#A4ACA9]">{track.artist}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+      </ModalShell>
+    );
+  }
+
+  // ========================
+  // CONTACT BOOTH OVERLAY
+  // ========================
+  return (
+    <ModalShell
+      title={meta.label[locale]}
+      accentColor="#E05A6D"
+      onClose={onClose}
+      closeLabel={closeLabel}
+      maxWidthClass="max-w-3xl"
+    >
+      {/* Tabs */}
+      <div
+        role="tablist"
+        aria-label={meta.label[locale]}
+        className="mb-6 flex flex-wrap gap-2 border-b border-[#6B787B]/30 pb-3"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={contactTab === 'brief'}
+          onClick={() => setContactTab('brief')}
+          className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-5 text-sm font-semibold transition-colors ${
+            contactTab === 'brief'
+              ? 'bg-[#8A1C2B] text-[#F5F3E6]'
+              : 'border border-[#6B787B]/55 bg-[#0B0D0C] text-[#E4E2D0] hover:border-[#E4E2D0]'
+          }`}
+        >
+          {isId ? 'Tautan & Brief Proyek' : 'Links & Project Brief'}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={contactTab === 'guestbook'}
+          onClick={() => setContactTab('guestbook')}
+          className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors ${
+            contactTab === 'guestbook'
+              ? 'bg-[#8A1C2B] text-[#F5F3E6]'
+              : 'border border-[#6B787B]/55 bg-[#0B0D0C] text-[#E4E2D0] hover:border-[#E4E2D0]'
+          }`}
+        >
+          <span>{isId ? 'Buku Tamu' : 'Guestbook'}</span>
+          <span className="font-mono-code text-xs opacity-90 tabular-nums">
+            ({entries.length})
+          </span>
+        </button>
+      </div>
+
+      {contactTab === 'brief' ? (
+        <div role="tabpanel" className="space-y-6">
+          {/* Social links & direct email */}
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href={profile.contacts.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+              >
+                <GitHubIcon className="h-4 w-4 text-[#E05A6D]" />
+                <span>GitHub</span>
+              </a>
+              <a
+                href={profile.contacts.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+              >
+                <LinkedInIcon className="h-4 w-4 text-[#E05A6D]" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={profile.contacts.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+              >
+                <InstagramIcon className="h-4 w-4 text-[#E05A6D]" />
+                <span>{profile.contacts.instagramHandle}</span>
+              </a>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+              >
+                <MailIcon className="h-4 w-4 text-[#E05A6D]" />
+                <span>
+                  {copiedEmail
+                    ? isId
+                      ? 'Email Tersalin'
+                      : 'Email Copied'
+                    : profile.contacts.email}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Project Inquiry Form matching /api/inquiry contract */}
+          <form
+            onSubmit={handleInquirySubmit}
+            noValidate
+            className="space-y-4 rounded-[12px] border border-[#6B787B]/40 bg-[#101312] p-4 sm:p-5"
+          >
+            <h3 className="font-industrial text-base font-bold text-[#E4E2D0]">
+              {isId ? 'Formulir Brief Proyek' : 'Project Inquiry'}
+            </h3>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="b1-inquiry-name"
+                  className="block text-xs font-semibold text-[#E4E2D0]"
+                >
+                  {isId ? 'Nama' : 'Name'} *
+                </label>
+                <input
+                  id="b1-inquiry-name"
+                  type="text"
+                  required
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  placeholder={isId ? 'Nama Anda' : 'Your name'}
+                  className="mt-1.5 min-h-[44px] w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] px-3 text-sm text-[#E4E2D0] placeholder:text-[#8E9693]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="b1-inquiry-email"
+                  className="block text-xs font-semibold text-[#E4E2D0]"
+                >
+                  Email *
+                </label>
+                <input
+                  id="b1-inquiry-email"
+                  type="email"
+                  required
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="mt-1.5 min-h-[44px] w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] px-3 text-sm text-[#E4E2D0] placeholder:text-[#8E9693]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="b1-inquiry-org"
+                  className="block text-xs font-semibold text-[#E4E2D0]"
+                >
+                  {isId ? 'Instansi / Bisnis' : 'Company / Org'}
+                </label>
+                <input
+                  id="b1-inquiry-org"
+                  type="text"
+                  value={companyOrOrg}
+                  onChange={(e) => setCompanyOrOrg(e.target.value)}
+                  placeholder={isId ? 'Opsional' : 'Optional'}
+                  className="mt-1.5 min-h-[44px] w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] px-3 text-sm text-[#E4E2D0] placeholder:text-[#8E9693]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="b1-inquiry-timeline"
+                  className="block text-xs font-semibold text-[#E4E2D0]"
+                >
+                  Timeline
+                </label>
+                <input
+                  id="b1-inquiry-timeline"
+                  type="text"
+                  value={timelineTarget}
+                  onChange={(e) => setTimelineTarget(e.target.value)}
+                  placeholder={isId ? 'Opsional' : 'Optional'}
+                  className="mt-1.5 min-h-[44px] w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] px-3 text-sm text-[#E4E2D0] placeholder:text-[#8E9693]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="b1-inquiry-service"
+                className="block text-xs font-semibold text-[#E4E2D0]"
+              >
+                {isId ? 'Layanan' : 'Service'} *
+              </label>
+              <select
+                id="b1-inquiry-service"
+                required
+                value={serviceType}
+                onChange={(e) => setServiceType(e.target.value)}
+                className="mt-1.5 min-h-[44px] w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] px-3 text-sm text-[#E4E2D0]"
+              >
+                <option value="">
+                  {isId ? 'Pilih layanan...' : 'Select service...'}
+                </option>
+                {services.map((srv) => (
+                  <option key={srv.code} value={srv.title[locale]}>
+                    {srv.title[locale]}
+                  </option>
+                ))}
+                <option value="Recruitment / HR">
+                  {isId ? 'Rekrutmen / HRD' : 'Recruitment / HR'}
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="b1-inquiry-summary"
+                className="block text-xs font-semibold text-[#E4E2D0]"
+              >
+                {isId ? 'Ringkasan Brief' : 'Project Summary'} *
+              </label>
+              <textarea
+                id="b1-inquiry-summary"
+                rows={4}
+                required
+                value={projectSummary}
+                onChange={(e) => setProjectSummary(e.target.value)}
+                placeholder={
+                  isId
+                    ? 'Jelaskan kebutuhan proyek atau posisi kerja (min. 15 karakter)...'
+                    : 'Describe project scope or role details (min. 15 characters)...'
+                }
+                className="mt-1.5 w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] p-3 text-sm text-[#E4E2D0] placeholder:text-[#8E9693]"
+              />
+            </div>
+
+            {inquiryFeedback.type !== 'idle' && (
+              <div
+                role={inquiryFeedback.type === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`rounded-[10px] border p-3.5 text-sm ${
+                  inquiryFeedback.type === 'success'
+                    ? 'border-[#78D6C6]/60 bg-[#0F1E1B] text-[#E4E2D0]'
+                    : inquiryFeedback.type === 'submitting'
+                      ? 'border-[#6B787B]/50 bg-[#0B0D0C] text-[#A4ACA9]'
+                      : 'border-[#E05A6D]/70 bg-[#221115] text-[#F5F3E6]'
+                }`}
+              >
+                <p>{inquiryFeedback.message}</p>
+                {(inquiryFeedback.type === 'fallback' ||
+                  inquiryFeedback.type === 'error') && (
+                  <a
+                    href={buildMailtoHref()}
+                    className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#8A1C2B] px-4 text-xs font-semibold text-[#F5F3E6] hover:bg-[#a32234]"
+                  >
+                    {isId
+                      ? `Kirim via Email (${profile.contacts.email})`
+                      : `Send via Email (${profile.contacts.email})`}
+                  </a>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={inquiryFeedback.type === 'submitting'}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#8A1C2B] px-6 text-sm font-semibold text-[#F5F3E6] transition-colors hover:bg-[#a32234] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {inquiryFeedback.type === 'submitting'
+                  ? isId
+                    ? 'Mengirim...'
+                    : 'Sending...'
+                  : isId
+                    ? 'Kirim Brief'
+                    : 'Send Brief'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : (
+        <div role="tabpanel" className="space-y-6">
+          {/* Guestbook Submission Form */}
+          <form
+            onSubmit={handleGuestbookSubmit}
+            noValidate
+            className="space-y-4 rounded-[12px] border border-[#6B787B]/40 bg-[#101312] p-4 sm:p-5"
+          >
+            <h3 className="font-industrial text-base font-bold text-[#E4E2D0]">
+              {isId ? 'Tinggalkan Pesan' : 'Sign the Guestbook'}
+            </h3>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="b1-gb-name"
+                  className="text-xs font-semibold text-[#E4E2D0]"
+                >
+                  {isId ? 'Nama' : 'Name'} *
+                </label>
+                <span className="font-mono-code text-[11px] text-[#A4ACA9] tabular-nums">
+                  {gbName.length}/80
+                </span>
+              </div>
+              <input
+                id="b1-gb-name"
+                type="text"
+                maxLength={80}
+                required
+                value={gbName}
+                onChange={(e) => setGbName(e.target.value)}
+                placeholder={isId ? 'Nama atau panggilan Anda' : 'Your name or handle'}
+                className="mt-1.5 min-h-[44px] w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] px-3 text-sm text-[#E4E2D0] placeholder:text-[#8E9693]"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="b1-gb-message"
+                  className="text-xs font-semibold text-[#E4E2D0]"
+                >
+                  {isId ? 'Pesan' : 'Message'} *
+                </label>
+                <span className="font-mono-code text-[11px] text-[#A4ACA9] tabular-nums">
+                  {gbMessage.length}/500
+                </span>
+              </div>
+              <textarea
+                id="b1-gb-message"
+                rows={3}
+                maxLength={500}
+                required
+                value={gbMessage}
+                onChange={(e) => setGbMessage(e.target.value)}
+                placeholder={
+                  isId
+                    ? 'Tulis catatan singkat untuk dinding Basement...'
+                    : 'Leave a quick note for the Basement wall...'
+                }
+                className="mt-1.5 w-full rounded-[10px] border border-[#6B787B]/60 bg-[#0B0D0C] p-3 text-sm text-[#E4E2D0] placeholder:text-[#8E9693]"
+              />
+            </div>
+
+            {gbFeedback.type !== 'idle' && (
+              <div
+                role={gbFeedback.type === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`rounded-[10px] border p-3 text-sm ${
+                  gbFeedback.type === 'success'
+                    ? 'border-[#78D6C6]/60 bg-[#0F1E1B] text-[#E4E2D0]'
+                    : gbFeedback.type === 'submitting'
+                      ? 'border-[#6B787B]/50 bg-[#0B0D0C] text-[#A4ACA9]'
+                      : 'border-[#E05A6D]/70 bg-[#221115] text-[#F5F3E6]'
+                }`}
+              >
+                {gbFeedback.message}
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={gbFeedback.type === 'submitting'}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#8A1C2B] px-6 text-sm font-semibold text-[#F5F3E6] transition-colors hover:bg-[#a32234] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {gbFeedback.type === 'submitting'
+                  ? isId
+                    ? 'Mengirim...'
+                    : 'Posting...'
+                  : isId
+                    ? 'Kirim Pesan'
+                    : 'Post Entry'}
+              </button>
+            </div>
+          </form>
+
+          {/* Guestbook Entries List */}
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-industrial text-base font-bold text-[#E4E2D0]">
+                {isId ? 'Catatan Pengunjung' : 'Visitor Wall'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => void fetchGuestbook()}
+                disabled={guestbookLoading}
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[#6B787B]/55 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E4E2D0] disabled:opacity-60"
+              >
+                {guestbookLoading
+                  ? isId
+                    ? 'Memuat...'
+                    : 'Loading...'
+                  : isId
+                    ? 'Muat Ulang'
+                    : 'Refresh'}
+              </button>
+            </div>
+
+            {guestbookLoadError && (
+              <p role="alert" className="mt-3 text-sm text-[#E05A6D]">
+                {guestbookLoadError}
+              </p>
+            )}
+
+            {!guestbookLoading && !guestbookLoadError && entries.length === 0 ? (
+              <p className="mt-4 rounded-[12px] border border-[#6B787B]/30 bg-[#101312] p-5 text-sm text-[#A4ACA9]">
+                {isId
+                  ? 'Belum ada pesan di buku tamu. Jadilah yang pertama menulis.'
+                  : 'No guestbook entries yet. Be the first to leave a mark.'}
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {entries.map((entry) => (
+                  <li
+                    key={entry.id}
+                    className="rounded-[12px] border border-[#6B787B]/35 bg-[#101312] p-4"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-[#E4E2D0]">
+                        {entry.name}
+                      </span>
+                      <span className="font-mono-code text-[11px] text-[#A4ACA9] tabular-nums">
+                        {formatGuestbookDate(entry.createdAt, locale)}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-[#D8D6C0]">
+                      {entry.message}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </ModalShell>
   );
 }

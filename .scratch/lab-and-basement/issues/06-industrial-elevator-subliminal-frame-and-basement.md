@@ -4,11 +4,11 @@
 
 **Blocked by:** 02, 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Entering the **Industrial Elevator** from **Superlab** `(-8, 8)` or **Basement** `(-6, 6)` runs the full `closing → flicker → subliminal → swapping → opening → idle` sequence, swapping the mounted floor component tree only while doors are fully shut.
-- [ ] During `subliminal`, displays the ~50ms **Subliminal Frame** (procedural pink soap / reel-glitch graphic, or `basement.subliminalImageUrl` override when set) and replaces any flashing strobe with a gentle dim fade when `prefers-reduced-motion: reduce` is active.
-- [ ] **Basement** renders procedurally in Dark Concrete, Soap Pink, and Chalk with a single hanging warm tungsten bulb and faint CRT glow, plus anti-pop-in structural bounds.
-- [ ] **Rules Wall** `(0, -6)` renders large stenciled/chalk styling and opens an overlay showing `bioPersonal` and `rules` from **Basement Profile**; **Retro Corner** `(5, -1)` opens an overlay displaying `hobbies`, `favoriteMovies`, and `playlistTracks`.
-- [ ] **Contact Booth** `(-5, -1)` opens an overlay with social links, a **Project Inquiry** form posting to `/api/inquiry`, and the live **Guestbook Entry** wall (`GET`/`POST /api/guestbook`) showing newly submitted entries immediately with clear validation/rate-limit feedback.
-- [ ] `./scripts/verify.sh` passes with elevator floor-swap tests confirming single-floor mounting at every transition phase.
+- [x] Entering the **Industrial Elevator** from **Superlab** `(-8, 8)` or **Basement** `(-6, 6)` runs the full `closing → flicker → subliminal → swapping → opening → idle` sequence, swapping the mounted floor component tree only while doors are fully shut.
+- [x] During `subliminal`, displays the ~50ms **Subliminal Frame** (procedural pink soap / reel-glitch graphic, or `basement.subliminalImageUrl` override when set) and replaces any flashing strobe with a gentle dim fade when `prefers-reduced-motion: reduce` is active.
+- [x] **Basement** renders procedurally in Dark Concrete, Soap Pink, and Chalk with a single hanging warm tungsten bulb and faint CRT glow, plus anti-pop-in structural bounds.
+- [x] **Rules Wall** `(0, -6)` renders large stenciled/chalk styling and opens an overlay showing `bioPersonal` and `rules` from **Basement Profile**; **Retro Corner** `(5, -1)` opens an overlay displaying `hobbies`, `favoriteMovies`, and `playlistTracks`.
+- [x] **Contact Booth** `(-5, -1)` opens an overlay with social links, a **Project Inquiry** form posting to `/api/inquiry`, and the live **Guestbook Entry** wall (`GET`/`POST /api/guestbook`) showing newly submitted entries immediately with clear validation/rate-limit feedback.
+- [x] `./scripts/verify.sh` passes with elevator floor-swap tests confirming single-floor mounting at every transition phase.
