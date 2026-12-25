@@ -1,31 +1,74 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import type { ProfileData, ProjectEntry } from '../data/portfolio';
+import type { PortfolioItemRecord, ProfileData } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
+import {
+  formatIssuedDate,
+  getLocalizedItemText,
+  splitItemsByType,
+} from '../lib/pro-sync';
 import type { GitHubStatsPayload } from '../pages/api/github';
 import { GitHubIcon } from './SocialIcons';
 
 interface WorksAndGithubSceneProps {
   profile: ProfileData;
-  projects: ProjectEntry[];
+  items: PortfolioItemRecord[];
 }
 
 type FetchStatus = 'loading' | 'success' | 'error' | 'empty';
+type TabKey = 'PROJECT' | 'CERTIFICATE';
 
-export default function WorksAndGithubScene({ profile, projects }: WorksAndGithubSceneProps) {
+export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSceneProps) {
   const { locale } = usePreferences();
   const [status, setStatus] = useState<FetchStatus>('loading');
   const [stats, setStats] = useState<GitHubStatsPayload | null>(null);
-  const [selectedProject, setSelectedProject] = useState<ProjectEntry | null>(null);
+  const [activeTab, setActiveTab] = useState<TabKey>('PROJECT');
+  const [selectedItem, setSelectedItem] = useState<PortfolioItemRecord | null>(null);
+
+  const projectTabRef = useRef<HTMLButtonElement | null>(null);
+  const certTabRef = useRef<HTMLButtonElement | null>(null);
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const { projects, certificates } = useMemo(() => splitItemsByType(items), [items]);
+  const visibleItems = activeTab === 'PROJECT' ? projects : certificates;
 
   useEffect(() => {
-    if (!selectedProject) return;
+    if (!selectedItem) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedProject(null);
+      if (e.key === 'Escape') {
+        setSelectedItem(null);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedProject]);
+  }, [selectedItem]);
+
+  const closeModal = useCallback(() => {
+    setSelectedItem(null);
+    window.requestAnimationFrame(() => {
+      lastTriggerRef.current?.focus();
+    });
+  }, []);
+
+  const handleTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, current: TabKey) => {
+    let next: TabKey | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      next = current === 'PROJECT' ? 'CERTIFICATE' : 'PROJECT';
+    } else if (event.key === 'Home') {
+      next = 'PROJECT';
+    } else if (event.key === 'End') {
+      next = 'CERTIFICATE';
+    }
+
+    if (!next) return;
+    event.preventDefault();
+    setActiveTab(next);
+    if (next === 'PROJECT') {
+      projectTabRef.current?.focus();
+    } else {
+      certTabRef.current?.focus();
+    }
+  };
 
   const loadGithubStats = useCallback(async () => {
     setStatus('loading');
@@ -51,6 +94,12 @@ export default function WorksAndGithubScene({ profile, projects }: WorksAndGithu
   useEffect(() => {
     loadGithubStats();
   }, [loadGithubStats]);
+
+  const modalTitle = selectedItem ? getLocalizedItemText(selectedItem, 'title', locale) : '';
+  const modalRole = selectedItem ? getLocalizedItemText(selectedItem, 'role', locale) : '';
+  const modalDesc = selectedItem ? getLocalizedItemText(selectedItem, 'desc', locale) : '';
+  const modalImage = selectedItem ? selectedItem.imageUrl ?? selectedItem.thumbUrl : null;
+  const modalIssuedDate = selectedItem ? formatIssuedDate(selectedItem.issuedDate, locale) : null;
 
   return (
     <section
@@ -81,77 +130,245 @@ export default function WorksAndGithubScene({ profile, projects }: WorksAndGithu
           </a>
         </div>
 
-        {/* Dynamic Projects from Neon CMS */}
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {projects.map((project, idx) => (
-            <article
-              key={project.slug}
-              className={`tactile-lift flex flex-col justify-between border border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 hover:border-[var(--accent)] ${
-                projects.length === 1 ? 'md:col-span-2' : ''
-              }`}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono-code text-xs text-[var(--accent)]">
-                    0{idx + 1} // {project.role[locale]}
-                  </span>
-                  {project.isPlaceholder && (
-                    <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                      DRAFT
-                    </span>
-                  )}
-                </div>
-                <h3 className="font-industrial mt-2 text-2xl font-bold uppercase text-[var(--text-primary)]">
-                  {project.title[locale]}
-                </h3>
-                <p className="mt-2 text-sm text-[var(--text-muted)]">{project.summary[locale]}</p>
-              </div>
+        {/* Accessible Projects / Certificates Filter Tabs */}
+        <div
+          role="tablist"
+          aria-label={locale === 'id' ? 'Filter Karya dan Sertifikat' : 'Filter Projects and Certificates'}
+          className="mt-7 inline-flex flex-wrap gap-2 border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5"
+        >
+          <button
+            ref={projectTabRef}
+            id="tab-projects"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'PROJECT'}
+            aria-controls="panel-works-items"
+            tabIndex={activeTab === 'PROJECT' ? 0 : -1}
+            onClick={() => setActiveTab('PROJECT')}
+            onKeyDown={(e) => handleTabKeyDown(e, 'PROJECT')}
+            className={`font-industrial inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-4 text-xs font-bold tracking-wider uppercase transition-colors ${
+              activeTab === 'PROJECT'
+                ? 'bg-[var(--accent-fill)] text-[var(--accent-contrast)]'
+                : 'text-[var(--text-primary)] hover:bg-[var(--bg-primary)]'
+            }`}
+          >
+            <span>{locale === 'id' ? 'Proyek' : 'Projects'}</span>
+            <span className="font-mono-code tabular-nums text-[11px] opacity-85">
+              {projects.length}
+            </span>
+          </button>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
-                <ul className="flex flex-wrap gap-1.5">
-                  {project.stack.map((tech) => (
-                    <li
-                      key={tech}
-                      className="font-mono-code border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
-                    >
-                      {tech}
-                    </li>
-                  ))}
-                </ul>
+          <button
+            ref={certTabRef}
+            id="tab-certificates"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'CERTIFICATE'}
+            aria-controls="panel-works-items"
+            tabIndex={activeTab === 'CERTIFICATE' ? 0 : -1}
+            onClick={() => setActiveTab('CERTIFICATE')}
+            onKeyDown={(e) => handleTabKeyDown(e, 'CERTIFICATE')}
+            className={`font-industrial inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-4 text-xs font-bold tracking-wider uppercase transition-colors ${
+              activeTab === 'CERTIFICATE'
+                ? 'bg-[var(--accent-fill)] text-[var(--accent-contrast)]'
+                : 'text-[var(--text-primary)] hover:bg-[var(--bg-primary)]'
+            }`}
+          >
+            <span>{locale === 'id' ? 'Sertifikat' : 'Certificates'}</span>
+            <span className="font-mono-code tabular-nums text-[11px] opacity-85">
+              {certificates.length}
+            </span>
+          </button>
+        </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedProject(project)}
-                    className="inline-flex min-h-[44px] cursor-pointer items-center border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3.5 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+        {/* Unified Portfolio Items Panel */}
+        <div
+          id="panel-works-items"
+          role="tabpanel"
+          aria-labelledby={activeTab === 'PROJECT' ? 'tab-projects' : 'tab-certificates'}
+          className="mt-6"
+        >
+          {visibleItems.length === 0 ? (
+            <div className="flex flex-col items-start gap-4 border border-[var(--border-strong)] bg-[var(--bg-surface)] p-8 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-4">
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-primary)] text-[var(--accent)]"
+                >
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="square"
                   >
-                    Detail
-                  </button>
-                  {project.liveUrl && (
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-3.5 text-xs font-bold uppercase text-[var(--accent-contrast)]"
-                    >
-                      Demo
-                    </a>
-                  )}
-                  {project.repoUrl && (
-                    <a
-                      href={project.repoUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3.5 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
-                    >
-                      <GitHubIcon className="h-3.5 w-3.5" />
-                      <span>Repo</span>
-                    </a>
-                  )}
+                    <rect x="4" y="3" width="16" height="14" />
+                    <path d="M8 8h8M8 12h5" />
+                    <path d="M9 17v4l3-2 3 2v-4" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 className="font-industrial text-xl font-bold uppercase text-[var(--text-primary)]">
+                    {activeTab === 'CERTIFICATE'
+                      ? locale === 'id'
+                        ? 'Belum ada sertifikat yang diterbitkan'
+                        : 'No certificates published yet'
+                      : locale === 'id'
+                        ? 'Belum ada proyek yang diterbitkan'
+                        : 'No projects published yet'}
+                  </h3>
+                  <p className="mt-1 max-w-xl text-sm text-[var(--text-muted)]">
+                    {activeTab === 'CERTIFICATE'
+                      ? locale === 'id'
+                        ? 'Arsip kredensial dan sertifikasi akan muncul di sini segera setelah diunggah melalui panel studio.'
+                        : 'Verified credentials and certificates will appear here once uploaded through the studio.'
+                      : locale === 'id'
+                        ? 'Studi kasus proyek akan muncul di sini segera setelah ditambahkan.'
+                        : 'Project case studies will appear here once added.'}
+                  </p>
                 </div>
               </div>
-            </article>
-          ))}
+
+              {activeTab === 'CERTIFICATE' && projects.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('PROJECT');
+                    projectTabRef.current?.focus();
+                  }}
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center border border-[var(--border-strong)] bg-[var(--bg-primary)] px-4 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  {locale === 'id' ? 'Lihat Proyek' : 'View Projects'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {visibleItems.map((item, idx) => {
+                const title = getLocalizedItemText(item, 'title', locale);
+                const role = getLocalizedItemText(item, 'role', locale);
+                const desc = getLocalizedItemText(item, 'desc', locale);
+                const coverSrc = item.thumbUrl ?? item.imageUrl;
+                const issuedDate = formatIssuedDate(item.issuedDate, locale);
+                const indexLabel = String(idx + 1).padStart(2, '0');
+
+                return (
+                  <article
+                    key={item.id}
+                    className={`tactile-lift flex flex-col justify-between border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent)] ${
+                      visibleItems.length === 1 ? 'md:col-span-2' : ''
+                    }`}
+                  >
+                    <div>
+                      {coverSrc && (
+                        <div className="overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]">
+                          <img
+                            src={coverSrc}
+                            alt={title}
+                            loading="lazy"
+                            className="aspect-[16/10] w-full object-cover"
+                          />
+                        </div>
+                      )}
+
+                      <div className="p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono-code text-xs text-[var(--accent)]">
+                            {indexLabel}
+                            {role ? ` // ${role}` : ''}
+                          </span>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {issuedDate && (
+                              <span className="font-mono-code tabular-nums text-[11px] text-[var(--text-muted)]">
+                                {issuedDate}
+                              </span>
+                            )}
+                            {item.isFeatured && item.type === 'PROJECT' && (
+                              <span className="font-mono-code border border-[var(--accent)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--accent)]">
+                                {locale === 'id' ? 'Unggulan' : 'Featured'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <h3 className="font-industrial mt-2 text-2xl font-bold uppercase text-[var(--text-primary)]">
+                          {title}
+                        </h3>
+
+                        {desc && (
+                          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[var(--text-muted)]">
+                            {desc}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-6 py-4">
+                      {item.techStack.length > 0 ? (
+                        <ul className="flex flex-wrap gap-1.5">
+                          {item.techStack.map((tech) => (
+                            <li
+                              key={tech}
+                              className="font-mono-code border border-[var(--border-subtle)] bg-[var(--bg-primary)] px-2 py-0.5 text-[11px] text-[var(--text-primary)]"
+                            >
+                              {tech}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="font-mono-code text-[11px] uppercase text-[var(--text-muted)]">
+                          {item.type === 'CERTIFICATE'
+                            ? locale === 'id'
+                              ? 'Sertifikat'
+                              : 'Certificate'
+                            : locale === 'id'
+                              ? 'Proyek'
+                              : 'Project'}
+                        </span>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            lastTriggerRef.current = e.currentTarget;
+                            setSelectedItem(item);
+                          }}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3.5 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+                        >
+                          Detail
+                        </button>
+                        {item.liveUrl && (
+                          <a
+                            href={item.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[44px] items-center border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-3.5 text-xs font-bold uppercase text-[var(--accent-contrast)]"
+                          >
+                            Live
+                          </a>
+                        )}
+                        {item.repoUrl && (
+                          <a
+                            href={item.repoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3.5 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+                          >
+                            <GitHubIcon className="h-3.5 w-3.5" />
+                            <span>Repo</span>
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Live GitHub Stats */}
@@ -194,7 +411,7 @@ export default function WorksAndGithubScene({ profile, projects }: WorksAndGithu
                 <dl className="grid grid-cols-2 gap-3">
                   <div className="border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5">
                     <dt className="font-mono-code text-[11px] text-[var(--text-muted)]">REPOS</dt>
-                    <dd className="font-poster mt-0.5 text-4xl text-[var(--text-primary)]">
+                    <dd className="font-poster mt-0.5 tabular-nums text-4xl text-[var(--text-primary)]">
                       {stats.publicRepos}
                     </dd>
                   </div>
@@ -202,7 +419,7 @@ export default function WorksAndGithubScene({ profile, projects }: WorksAndGithu
                     <dt className="font-mono-code text-[11px] text-[var(--text-muted)]">
                       FOLLOWERS
                     </dt>
-                    <dd className="font-poster mt-0.5 text-4xl text-[var(--text-primary)]">
+                    <dd className="font-poster mt-0.5 tabular-nums text-4xl text-[var(--text-primary)]">
                       {stats.followers}
                     </dd>
                   </div>
@@ -216,7 +433,7 @@ export default function WorksAndGithubScene({ profile, projects }: WorksAndGithu
                           <span className="font-semibold text-[var(--text-primary)]">
                             {lang.name}
                           </span>
-                          <span className="font-mono-code text-[var(--text-muted)]">
+                          <span className="font-mono-code tabular-nums text-[var(--text-muted)]">
                             {lang.percentage}%
                           </span>
                         </div>
@@ -265,75 +482,91 @@ export default function WorksAndGithubScene({ profile, projects }: WorksAndGithu
       </div>
 
       <AnimatePresence>
-        {selectedProject && (
+        {selectedItem && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSelectedProject(null)}
+            onClick={closeModal}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
           >
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label={selectedProject.title[locale]}
+              aria-label={modalTitle}
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ duration: 0.18 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl border border-[var(--border-strong)] bg-[var(--bg-primary)] p-6"
+              className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto border border-[var(--border-strong)] bg-[var(--bg-primary)] p-6"
             >
               <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-3">
                 <div>
-                  <p className="font-mono-code text-xs text-[var(--accent)]">
-                    {selectedProject.role[locale]}
-                  </p>
-                  <h4 className="font-industrial mt-1 text-2xl font-bold uppercase text-[var(--text-primary)]">
-                    {selectedProject.title[locale]}
+                  <h4 className="font-industrial text-2xl font-bold uppercase text-[var(--text-primary)]">
+                    {modalTitle}
                   </h4>
+                  {(modalRole || modalIssuedDate) && (
+                    <p className="font-mono-code mt-1 text-xs text-[var(--accent)]">
+                      {[modalRole, modalIssuedDate].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedProject(null)}
-                  className="font-mono-code inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-bold uppercase"
+                  onClick={closeModal}
+                  className="font-mono-code inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
                 >
                   ESC
                 </button>
               </div>
 
-              <p className="mt-4 text-sm leading-relaxed text-[var(--text-primary)]">
-                {selectedProject.summary[locale]}
-              </p>
+              {modalImage && (
+                <div className="mt-4 overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                  <img
+                    src={modalImage}
+                    alt={modalTitle}
+                    className="max-h-[50dvh] w-full object-contain"
+                  />
+                </div>
+              )}
 
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {selectedProject.stack.map((tech) => (
-                  <li
-                    key={tech}
-                    className="font-mono-code border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
-                  >
-                    {tech}
-                  </li>
-                ))}
-              </ul>
+              {modalDesc && (
+                <p className="mt-4 text-sm leading-relaxed text-[var(--text-primary)]">
+                  {modalDesc}
+                </p>
+              )}
+
+              {selectedItem.techStack.length > 0 && (
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {selectedItem.techStack.map((tech) => (
+                    <li
+                      key={tech}
+                      className="font-mono-code border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
+                    >
+                      {tech}
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               <div className="mt-6 flex flex-wrap items-center justify-end gap-2.5">
-                {selectedProject.liveUrl && (
+                {selectedItem.liveUrl && (
                   <a
-                    href={selectedProject.liveUrl}
+                    href={selectedItem.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[44px] items-center border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-4 text-xs font-bold uppercase text-[var(--accent-contrast)]"
                   >
-                    Live Demo
+                    {locale === 'id' ? 'Buka Live' : 'Live Demo'}
                   </a>
                 )}
-                {selectedProject.repoUrl && (
+                {selectedItem.repoUrl && (
                   <a
-                    href={selectedProject.repoUrl}
+                    href={selectedItem.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold uppercase text-[var(--text-primary)]"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
                   >
                     <GitHubIcon className="h-4 w-4" />
                     <span>GitHub</span>

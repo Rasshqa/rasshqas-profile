@@ -9,11 +9,18 @@ import WorksAndGithubScene from '../components/WorksAndGithubScene';
 import StackScene from '../components/StackScene';
 import DossierScene from '../components/DossierScene';
 import ContactScene from '../components/ContactScene';
+import LabGateways from '../components/LabGateways';
 import { loadPortfolioData } from '../lib/content-store';
+import { listAllItems } from '../lib/items-store';
+import { listSkills } from '../lib/skills-store';
 
 export const prerender = false;
 
-const data = await loadPortfolioData();
+const [data, items, skills] = await Promise.all([
+  loadPortfolioData(),
+  listAllItems(),
+  listSkills(),
+]);
 
 const publicImg = (filename: string) =>
   existsSync(fileURLToPath(new URL(`../../public/images/${filename}`, import.meta.url)));
@@ -31,8 +38,8 @@ for (const book of data.books) {
   <main id="main-content">
     <HeroScene client:load profile={data.profile} />
     <ServicesScene client:visible services={data.services} />
-    <WorksAndGithubScene client:visible profile={data.profile} projects={data.projects} />
-    <StackScene client:visible skills={data.skills} />
+    <WorksAndGithubScene client:visible profile={data.profile} items={items} />
+    <StackScene client:visible skills={skills} />
     <DossierScene
       client:visible
       books={data.books}
@@ -41,4 +48,5 @@ for (const book of data.books) {
     />
     <ContactScene client:visible profile={data.profile} services={data.services} />
   </main>
+  <LabGateways client:load />
 </BaseLayout>

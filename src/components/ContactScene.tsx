@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { ProfileData, ServiceItem } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
+import { triggerLabGateway } from './LabGateways';
 import { GitHubIcon, InstagramIcon, LinkedInIcon, MailIcon } from './SocialIcons';
 
 interface ContactSceneProps {
@@ -362,6 +363,62 @@ export default function ContactScene({ profile, services }: ContactSceneProps) {
               </form>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Interactive Iron Trapdoor gateway into /lab */}
+      <section
+        aria-label={locale === 'id' ? 'Pintu besi menuju Lab & Basement' : 'Iron trapdoor to Lab & Basement'}
+        className="no-print border-b border-[var(--border-subtle)] bg-[var(--bg-primary)] py-8 sm:py-10"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => triggerLabGateway('trapdoor')}
+            className="tactile-lift group relative flex min-h-[96px] w-full cursor-pointer flex-col items-start justify-between gap-4 border-2 border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-5 text-left transition-colors hover:border-[var(--accent)] sm:flex-row sm:items-center sm:px-8"
+          >
+            {/* Corner hatch bolts */}
+            <span aria-hidden="true" className="absolute top-2.5 left-2.5 h-2 w-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-primary)]" />
+            <span aria-hidden="true" className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-primary)]" />
+            <span aria-hidden="true" className="absolute bottom-2.5 left-2.5 h-2 w-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-primary)]" />
+            <span aria-hidden="true" className="absolute right-2.5 bottom-2.5 h-2 w-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-primary)]" />
+
+            <div className="flex items-center gap-4">
+              <span
+                aria-hidden="true"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-primary)] text-[var(--accent)] transition-transform duration-200 group-hover:translate-y-0.5"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="square"
+                >
+                  <rect x="3" y="4" width="18" height="16" />
+                  <path d="M3 10h18" />
+                  <path d="M12 13v4M9.5 14.5 12 17l2.5-2.5" />
+                </svg>
+              </span>
+              <div>
+                <h2 className="font-industrial text-xl font-bold uppercase text-[var(--text-primary)] group-hover:text-[var(--accent)] sm:text-2xl">
+                  {locale === 'id' ? 'Buka Pintu Besi — Turun ke Lab' : 'Open Iron Trapdoor — Enter the Lab'}
+                </h2>
+                <p className="mt-0.5 text-sm text-[var(--text-muted)]">
+                  {locale === 'id'
+                    ? 'Jelajahi Superlab 3D, Spiral Carousel, Papan Periodik, dan Basement bawah tanah.'
+                    : 'Step inside the 3D Superlab, Spiral Carousel, Periodic Board, and underground Basement.'}
+                </p>
+              </div>
+            </div>
+
+            <span className="font-mono-code inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-4 text-xs font-bold tracking-wider uppercase text-[var(--accent-contrast)]">
+              <span>{locale === 'id' ? 'Buka Palka' : 'Open Hatch'}</span>
+              <span aria-hidden="true" className="opacity-85">/lab</span>
+            </span>
+          </button>
         </div>
       </section>
 

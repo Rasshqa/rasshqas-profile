@@ -2,11 +2,18 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SiteHeader from '../components/SiteHeader';
 import PrintableCv from '../components/PrintableCv';
+import LabGateways from '../components/LabGateways';
 import { loadPortfolioData } from '../lib/content-store';
+import { listAllItems } from '../lib/items-store';
+import { listSkills } from '../lib/skills-store';
 
 export const prerender = false;
 
-const data = await loadPortfolioData();
+const [data, items, skills] = await Promise.all([
+  loadPortfolioData(),
+  listAllItems(),
+  listSkills(),
+]);
 ---
 
 <BaseLayout
@@ -15,6 +22,7 @@ const data = await loadPortfolioData();
 >
   <SiteHeader client:load currentPath="/cv" />
   <main id="main-content">
-    <PrintableCv client:load data={data} />
+    <PrintableCv client:load data={data} items={items} skills={skills} />
   </main>
+  <LabGateways client:load />
 </BaseLayout>
