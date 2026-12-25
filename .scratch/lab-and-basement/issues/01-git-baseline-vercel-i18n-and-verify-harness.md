@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Git repository is initialized with a clean baseline commit (excluding secrets, build output, and `node_modules`).
 - [x] Deployment adapter targets Vercel serverless without breaking local `dev` or `build`, and `.env.example` documents `DATABASE_URL`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_STORAGE_BUCKET`.
