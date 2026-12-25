@@ -78,6 +78,66 @@ export interface TrackRecordItem {
   docCaption?: BilingualText;
 }
 
+export type ItemType = 'PROJECT' | 'CERTIFICATE';
+
+export interface PortfolioItemRecord {
+  id: string;
+  slug: string;
+  type: ItemType;
+  isFeatured: boolean;
+  titleEn: string;
+  titleId: string;
+  roleEn: string;
+  roleId: string;
+  descEn: string;
+  descId: string;
+  techStack: string[];
+  thumbUrl: string | null;
+  imageUrl: string | null;
+  liveUrl: string | null;
+  repoUrl: string | null;
+  issuedDate: string | null;
+  sortOrder: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface UnifiedSkillRecord {
+  id: string;
+  name: string;
+  symbol: string;
+  atomicNumber: number;
+  level: number | null;
+  categoryEn: string;
+  categoryId: string;
+  summaryEn: string;
+  summaryId: string;
+  iconKey: string;
+  capLabel: string;
+  hotkey: string;
+  status: 'core' | 'learning';
+  capBg: string;
+  capText: string;
+  sortOrder: number;
+}
+
+export interface GuestbookRecord {
+  id: string;
+  name: string;
+  message: string;
+  createdAt: Date;
+}
+
+export interface BasementProfilePayload {
+  bioPersonal: BilingualText;
+  rules: BilingualText[];
+  hobbies: BilingualText[];
+  favoriteMovies: string[];
+  playlistTracks: Array<{ title: string; artist: string }>;
+  hologramCutoutUrl: string;
+  subliminalImageUrl: string | null;
+}
+
 export interface PortfolioData {
   profile: ProfileData;
   services: ServiceItem[];
@@ -85,6 +145,7 @@ export interface PortfolioData {
   skills: SkillItem[];
   books: BookWork[];
   records: TrackRecordItem[];
+  basement: BasementProfilePayload;
 }
 
 export const PROFILE: ProfileData = {
@@ -594,6 +655,123 @@ export const PROJECTS: ProjectEntry[] = [
   },
 ];
 
+export const DEFAULT_BASEMENT_PROFILE: BasementProfilePayload = {
+  bioPersonal: {
+    id: 'Siswa PPLG - RPL di SMK Negeri 1 Cianjur yang menulis kode, buku, dan argumen debat. Di atas panggung tampil rapi; di bawah tanah ini tempat semua catatan mentah tentang cara bekerja dan berpikir.',
+    en: 'PPLG - Software Engineering student at SMK Negeri 1 Cianjur who ships code, writes books, and competes in debate. Clean delivery upstairs; down here are the unfiltered notes on how I build and think.',
+  },
+  rules: [
+    {
+      id: 'Rilis sesuatu yang nyata sebelum bicara tentang teori.',
+      en: 'Ship something real before talking theory.',
+    },
+    {
+      id: 'Kode yang mudah dibaca lebih berharga daripada kode yang terlihat pintar.',
+      en: 'Readable code outlasts clever code.',
+    },
+    {
+      id: 'Jangan pernah mengarang data, metrik, atau hasil yang tidak bisa dibuktikan.',
+      en: 'Never fabricate metrics, scores, or claims you cannot verify.',
+    },
+  ],
+  hobbies: [
+    {
+      id: 'Menulis fiksi & refleksi singkat (program SABUKU)',
+      en: 'Writing fiction & short reflections (SABUKU program)',
+    },
+    {
+      id: 'Debat bahasa Indonesia & Inggris',
+      en: 'Indonesian & English parliamentary debate',
+    },
+    {
+      id: 'Public speaking & memandu acara sekolah',
+      en: 'Public speaking & hosting school events',
+    },
+    {
+      id: 'Eksplorasi Linux VPS & arsitektur backend',
+      en: 'Tinkering with Linux VPS & backend architecture',
+    },
+  ],
+  favoriteMovies: ['Fight Club', 'Breaking Bad', 'Better Call Saul'],
+  playlistTracks: [
+    { title: 'Where Is My Mind?', artist: 'Pixies' },
+    { title: 'Baby Blue', artist: 'Badfinger' },
+  ],
+  hologramCutoutUrl: '/images/lanyard-front-1.png',
+  subliminalImageUrl: null,
+};
+
+const SKILL_SYMBOL_MAP: Record<string, string> = {
+  js: 'Js',
+  ts: 'Ts',
+  php: 'Ph',
+  dart: 'Dt',
+  next: 'Nx',
+  flutter: 'Fl',
+  laravel: 'Lv',
+  astro: 'As',
+  go: 'Go',
+  rust: 'Rs',
+  pg: 'Pg',
+  mysql: 'My',
+  sqlite: 'Sq',
+  vps: 'Lx',
+  vercel: 'Vc',
+  hosting: 'Nf',
+};
+
+export function deriveSkillSymbol(id: string, name: string): string {
+  const mapped = SKILL_SYMBOL_MAP[id.toLowerCase()];
+  if (mapped) return mapped;
+  const letters = (name || id).replace(/[^a-zA-Z]/g, '');
+  if (!letters) return 'El';
+  if (letters.length === 1) return letters.toUpperCase();
+  return `${letters[0].toUpperCase()}${letters[1].toLowerCase()}`;
+}
+
+const DEFAULT_SEED_TIMESTAMP = new Date('2026-01-01T00:00:00.000Z');
+
+export const DEFAULT_PORTFOLIO_ITEMS: PortfolioItemRecord[] = PROJECTS.map((project, index) => ({
+  id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+  slug: project.slug,
+  type: 'PROJECT',
+  isFeatured: true,
+  titleEn: project.title.en,
+  titleId: project.title.id,
+  roleEn: project.role.en,
+  roleId: project.role.id,
+  descEn: project.summary.en,
+  descId: project.summary.id,
+  techStack: [...project.stack],
+  thumbUrl: null,
+  imageUrl: null,
+  liveUrl: project.liveUrl ?? null,
+  repoUrl: project.repoUrl ?? null,
+  issuedDate: null,
+  sortOrder: index,
+  createdAt: DEFAULT_SEED_TIMESTAMP,
+  updatedAt: DEFAULT_SEED_TIMESTAMP,
+}));
+
+export const DEFAULT_UNIFIED_SKILLS: UnifiedSkillRecord[] = SKILLS.map((skill, index) => ({
+  id: skill.id,
+  name: skill.name,
+  symbol: deriveSkillSymbol(skill.id, skill.name),
+  atomicNumber: index + 1,
+  level: null,
+  categoryEn: skill.category.en,
+  categoryId: skill.category.id,
+  summaryEn: skill.summary.en,
+  summaryId: skill.summary.id,
+  iconKey: skill.iconKey,
+  capLabel: skill.capLabel,
+  hotkey: skill.hotkey,
+  status: skill.status,
+  capBg: skill.capBg,
+  capText: skill.capText,
+  sortOrder: index,
+}));
+
 export const DEFAULT_PORTFOLIO_DATA: PortfolioData = {
   profile: PROFILE,
   services: SERVICES,
@@ -601,4 +779,5 @@ export const DEFAULT_PORTFOLIO_DATA: PortfolioData = {
   skills: SKILLS,
   books: BOOKS,
   records: TRACK_RECORD,
+  basement: DEFAULT_BASEMENT_PROFILE,
 };

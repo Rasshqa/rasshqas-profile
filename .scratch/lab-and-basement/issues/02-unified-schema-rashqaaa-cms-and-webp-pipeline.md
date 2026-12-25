@@ -4,12 +4,12 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Relational schema defines `items` (nullable `thumbUrl`, `imageUrl`, `issuedDate`), `skills` (unified **Periodic Board** + 3D keyboard fields with nullable `level` `1..100`), and `guestbook`, plus `basement` section inside `site_content`; existing live `site_content.projects`/`skills` rows backfill idempotently only when relational tables are empty.
-- [ ] Public API endpoints serve paginated/filtered `/api/items` (enforcing `1 <= limit <= 16` and `type=ALL|PROJECT|CERTIFICATE`), `/api/skills`, and `/api/guestbook` (`GET` + rate-limited, length-capped, HTML-sanitized auto-published `POST`).
-- [ ] Middleware redirects unauthenticated `/rashqaaa` page requests to `/rashqaaa/login` and rejects unauthenticated `/api/rashqaaa/*` requests (except auth sign-in/out) with `401`. Production builds refuse to accept default dev credentials.
-- [ ] Legacy `/admin` and `/api/admin/*` return `404` and the public footer no longer links to `/admin`.
-- [ ] `/api/rashqaaa/upload` validates MIME/size (`PNG`/`JPEG`/`WebP` ≤ 8 MB) and stores via native `fetch` to Supabase Storage REST API: `item` mode generates HD WebP (`≤ 1600px`) + thumbnail WebP (`≤ 300px`, `< 25 KB` target); `alpha` mode preserves transparency for **Core Hologram** cutouts; `asset` mode handles books, records, and **Subliminal Frame** overrides. Replacing or deleting an item performs best-effort Storage cleanup on owned blob URLs.
-- [ ] Authenticated `/rashqaaa` UI supports full CRUD for **Portfolio Item**, **Unified Skill**, `profile`/`services`/`books`/`records`/`basement` content, **Guestbook Entry** deletion, and **Project Inquiry** review/deletion.
-- [ ] Vitest tests cover auth middleware (`302` / `401`), `/api/items` pagination cap & filtering, `/api/guestbook` validation/sanitization/rate limiting, and `sharp` WebP compression bounds (`<= 300px`, `< 25 KB`), and `./scripts/verify.sh` passes.
+- [x] Relational schema defines `items` (nullable `thumbUrl`, `imageUrl`, `issuedDate`), `skills` (unified **Periodic Board** + 3D keyboard fields with nullable `level` `1..100`), and `guestbook`, plus `basement` section inside `site_content`; existing live `site_content.projects`/`skills` rows backfill idempotently only when relational tables are empty.
+- [x] Public API endpoints serve paginated/filtered `/api/items` (enforcing `1 <= limit <= 16` and `type=ALL|PROJECT|CERTIFICATE`), `/api/skills`, and `/api/guestbook` (`GET` + rate-limited, length-capped, HTML-sanitized auto-published `POST`).
+- [x] Middleware redirects unauthenticated `/rashqaaa` page requests to `/rashqaaa/login` and rejects unauthenticated `/api/rashqaaa/*` requests (except auth sign-in/out) with `401`. Production builds refuse to accept default dev credentials.
+- [x] Legacy `/admin` and `/api/admin/*` return `404` and the public footer no longer links to `/admin`.
+- [x] `/api/rashqaaa/upload` validates MIME/size (`PNG`/`JPEG`/`WebP` ≤ 8 MB) and stores via native `fetch` to Supabase Storage REST API: `item` mode generates HD WebP (`≤ 1600px`) + thumbnail WebP (`≤ 300px`, `< 25 KB` target); `alpha` mode preserves transparency for **Core Hologram** cutouts; `asset` mode handles books, records, and **Subliminal Frame** overrides. Replacing or deleting an item performs best-effort Storage cleanup on owned blob URLs.
+- [x] Authenticated `/rashqaaa` UI supports full CRUD for **Portfolio Item**, **Unified Skill**, `profile`/`services`/`books`/`records`/`basement` content, **Guestbook Entry** deletion, and **Project Inquiry** review/deletion.
+- [x] Vitest tests cover auth middleware (`302` / `401`), `/api/items` pagination cap & filtering, `/api/guestbook` validation/sanitization/rate limiting, and `sharp` WebP compression bounds (`<= 300px`, `< 25 KB`), and `./scripts/verify.sh` passes.

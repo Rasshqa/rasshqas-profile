@@ -97,7 +97,7 @@ export default function WorksAndGithubScene({ profile, projects }: WorksAndGithu
                   </span>
                   {project.isPlaceholder && (
                     <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
-                      /admin
+                      DRAFT
                     </span>
                   )}
                 </div>

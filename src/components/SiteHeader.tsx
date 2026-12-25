@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { usePreferences } from '../lib/preferences';
 
 interface SiteHeaderProps {
-  currentPath?: '/' | '/cv' | '/admin';
+  currentPath?: '/' | '/cv' | '/rashqaaa';
 }
 
 const SECTION_IDS = ['intro', 'services', 'works', 'stack', 'dossier', 'contact'];
