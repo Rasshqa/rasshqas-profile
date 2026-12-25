@@ -262,6 +262,43 @@ export async function listItems(query: ListItemsQuery = {}): Promise<ListItemsRe
   }
 }
 
+export async function listAllItems(type?: ItemFilterType | string | null): Promise<PortfolioItemRecord[]> {
+  const normalizedType = normalizeItemType(type);
+  const sortFallback = (rows: PortfolioItemRecord[]) =>
+    rows
+      .filter((item) => (normalizedType === 'ALL' ? true : item.type === normalizedType))
+      .sort(
+        (a, b) =>
+          a.sortOrder - b.sortOrder ||
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      );
+
+  const db = getDb();
+  if (!db) {
+    return sortFallback(DEFAULT_PORTFOLIO_ITEMS);
+  }
+
+  try {
+    await backfillLegacyContentIfEmpty();
+
+    const [{ value: rawTotal }] = await db.select({ value: count() }).from(items);
+    if (Number(rawTotal) === 0) {
+      return sortFallback(DEFAULT_PORTFOLIO_ITEMS);
+    }
+
+    const whereClause = normalizedType === 'ALL' ? undefined : eq(items.type, normalizedType);
+    const rows = await db
+      .select()
+      .from(items)
+      .where(whereClause)
+      .orderBy(asc(items.sortOrder), asc(items.createdAt));
+
+    return rows.map(mapRow);
+  } catch {
+    return sortFallback(DEFAULT_PORTFOLIO_ITEMS);
+  }
+}
+
 export async function getItemById(id: string): Promise<PortfolioItemRecord | null> {
   const db = getDb();
   if (!db) {

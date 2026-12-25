@@ -2,11 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { SkillItem } from '../data/portfolio';
+import type { UnifiedSkillRecord } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
+import {
+  getLocalizedSkillCategory,
+  getLocalizedSkillSummary,
+  hasExplicitSkillLevel,
+} from '../lib/pro-sync';
 
 interface StackSceneProps {
-  skills: SkillItem[];
+  skills: UnifiedSkillRecord[];
 }
 
 function playKeyClickSound() {
@@ -237,7 +242,7 @@ function drawTechIcon(ctx: CanvasRenderingContext2D, iconKey: string, fg: string
   ctx.restore();
 }
 
-function createKeycapTopTexture(skill: SkillItem, isSelected: boolean): THREE.CanvasTexture {
+function createKeycapTopTexture(skill: UnifiedSkillRecord, isSelected: boolean): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -280,11 +285,11 @@ function createKeycapTopTexture(skill: SkillItem, isSelected: boolean): THREE.Ca
 }
 
 interface KeycapMeshProps {
-  skill: SkillItem;
+  skill: UnifiedSkillRecord;
   position: [number, number, number];
   isSelected: boolean;
   isPressed: boolean;
-  onSelect: (skill: SkillItem) => void;
+  onSelect: (skill: UnifiedSkillRecord) => void;
 }
 
 function KeycapMesh({ skill, position, isSelected, isPressed, onSelect }: KeycapMeshProps) {
@@ -350,10 +355,10 @@ function KeycapMesh({ skill, position, isSelected, isPressed, onSelect }: Keycap
 }
 
 interface KeyboardDeckRigProps {
-  skills: SkillItem[];
+  skills: UnifiedSkillRecord[];
   selectedId: string;
   pressedId: string | null;
-  onSelect: (skill: SkillItem) => void;
+  onSelect: (skill: UnifiedSkillRecord) => void;
 }
 
 function KeyboardDeckRig({ skills, selectedId, pressedId, onSelect }: KeyboardDeckRigProps) {
@@ -467,7 +472,7 @@ export default function StackScene({ skills }: StackSceneProps) {
     };
   }, [inView, skills]);
 
-  const handleTriggerSkill = (skill: SkillItem) => {
+  const handleTriggerSkill = (skill: UnifiedSkillRecord) => {
     setSelectedId(skill.id);
     setPressedId(skill.id);
     window.setTimeout(() => {
@@ -505,7 +510,7 @@ export default function StackScene({ skills }: StackSceneProps) {
             >
               <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
                 <span className="font-mono-code text-xs text-[var(--text-muted)]">
-                  [{activeSkill.hotkey}] {activeSkill.category[locale]}
+                  [{activeSkill.hotkey}] {getLocalizedSkillCategory(activeSkill, locale)} · #{String(activeSkill.atomicNumber).padStart(2, '0')} {activeSkill.symbol}
                 </span>
                 <span
                   className={`font-mono-code border px-2 py-0.5 text-[11px] font-semibold ${
@@ -514,13 +519,7 @@ export default function StackScene({ skills }: StackSceneProps) {
                       : 'border-[var(--accent)] text-[var(--accent)]'
                   }`}
                 >
-                  {activeSkill.status === 'core'
-                    ? locale === 'id'
-                      ? 'Core'
-                      : 'Core'
-                    : locale === 'id'
-                    ? 'Learning'
-                    : 'Learning'}
+                  {activeSkill.status === 'core' ? 'Core' : 'Learning'}
                 </span>
               </div>
 
@@ -529,8 +528,27 @@ export default function StackScene({ skills }: StackSceneProps) {
               </h3>
 
               <p className="mt-2 text-sm text-[var(--text-muted)]">
-                {activeSkill.summary[locale]}
+                {getLocalizedSkillSummary(activeSkill, locale)}
               </p>
+
+              {hasExplicitSkillLevel(activeSkill.level) && (
+                <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono-code uppercase text-[var(--text-muted)]">
+                      {locale === 'id' ? 'Tingkat' : 'Proficiency'}
+                    </span>
+                    <span className="font-mono-code tabular-nums font-semibold text-[var(--text-primary)]">
+                      {activeSkill.level}/100
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full bg-[var(--bg-primary)]">
+                    <div
+                      className="h-full bg-[var(--accent-fill)]"
+                      style={{ width: `${activeSkill.level}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

@@ -4,10 +4,10 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `/` and `/cv` render live `items` and `skills` from the unified repository (with clean fallback to seed defaults when `DATABASE_URL` is absent) while preserving the dual theme, 3D Lanyard, and 3D Keyboard.
-- [ ] Works section provides an accessible `Projects / Certificates` filter toggle showing real database/seed entries and a clean bilingual empty state when zero certificates exist.
-- [ ] `/cv` includes compact `Selected Projects` (`isFeatured`, fallback first 4) and conditional `Certificates` sections that print cleanly without broken pagination.
-- [ ] Hero CTA cluster and subtle header entry pill trigger the animated full-screen **Vault Door** swing-open transition into `/lab`, and the interactive **Iron Trapdoor** panel above the footer triggers the floor-hatch swing-open transition into `/lab` (both honoring `prefers-reduced-motion`).
-- [ ] Neither gateway nor any `/` or `/cv` component imports `/lab`, Zustand, or Web Audio modules, and `./scripts/verify.sh` passes.
+- [x] `/` and `/cv` render live `items` and `skills` from the unified repository (with clean fallback to seed defaults when `DATABASE_URL` is absent) while preserving the dual theme, 3D Lanyard, and 3D Keyboard.
+- [x] Works section provides an accessible `Projects / Certificates` filter toggle showing real database/seed entries and a clean bilingual empty state when zero certificates exist.
+- [x] `/cv` includes compact `Selected Projects` (`isFeatured`, fallback first 4) and conditional `Certificates` sections that print cleanly without broken pagination.
+- [x] Hero CTA cluster and subtle header entry pill trigger the animated full-screen **Vault Door** swing-open transition into `/lab`, and the interactive **Iron Trapdoor** panel above the footer triggers the floor-hatch swing-open transition into `/lab` (both honoring `prefers-reduced-motion`).
+- [x] Neither gateway nor any `/` or `/cv` component imports `/lab`, Zustand, or Web Audio modules, and `./scripts/verify.sh` passes.

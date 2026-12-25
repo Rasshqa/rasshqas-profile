@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { ProfileData } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
+import { triggerLabGateway } from './LabGateways';
 import { GitHubIcon, InstagramIcon, LinkedInIcon, MailIcon } from './SocialIcons';
 
 interface HeroSceneProps {
@@ -733,6 +734,27 @@ export default function HeroScene({ profile }: HeroSceneProps) {
               >
                 CV (PDF)
               </a>
+
+              <button
+                type="button"
+                onClick={() => triggerLabGateway('vault')}
+                className="tactile-lift inline-flex min-h-[46px] cursor-pointer items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-primary)] px-4 py-2.5 text-xs font-bold tracking-wider uppercase text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] sm:px-5"
+              >
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                >
+                  <circle cx="10" cy="10" r="7" />
+                  <circle cx="10" cy="10" r="2.2" />
+                  <path d="M10 3v4.8M10 12.2V17M3 10h4.8M12.2 10H17" />
+                </svg>
+                <span>{locale === 'id' ? 'Masuk ke Lab' : 'Enter the Lab'}</span>
+              </button>
             </div>
           </div>
 

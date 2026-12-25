@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePreferences } from '../lib/preferences';
+import { triggerLabGateway } from './LabGateways';
 
 interface SiteHeaderProps {
   currentPath?: '/' | '/cv' | '/rashqaaa';
@@ -135,6 +136,15 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
           >
             CV
           </a>
+          <button
+            type="button"
+            onClick={() => triggerLabGateway('vault')}
+            aria-label={locale === 'id' ? 'Masuk ke dunia 3D Lab' : 'Enter the 3D Lab world'}
+            className="tactile-lift font-mono-code ml-1 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 text-[11px] font-semibold tracking-wider uppercase text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          >
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+            <span>/lab</span>
+          </button>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -235,6 +245,17 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
                 <span>CV (PDF)</span>
                 <span className="font-mono-code text-[11px]">PRINT</span>
               </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  triggerLabGateway('vault');
+                }}
+                className="font-industrial col-span-2 flex min-h-[44px] cursor-pointer items-center justify-between border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3.5 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+              >
+                <span>{locale === 'id' ? 'Masuk ke Lab' : 'Enter the Lab'}</span>
+                <span className="font-mono-code text-[11px] text-[var(--accent)]">/lab</span>
+              </button>
             </div>
           </motion.nav>
         )}
