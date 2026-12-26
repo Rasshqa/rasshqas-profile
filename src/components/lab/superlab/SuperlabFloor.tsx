@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ROOM_HEIGHT } from '../../../lib/lab/constants';
 import { useLabStore } from '../../../lib/lab/store';
+import { usePreferences } from '../../../lib/preferences';
 import type { LabWorldData } from '../LabExperience';
 import ExperimentDesk from './ExperimentDesk';
 import LabTerminal from './LabTerminal';
@@ -17,6 +19,189 @@ const TILE_COLS = 10;
 const TILE_ROWS = 10;
 const TILE_COUNT = TILE_COLS * TILE_ROWS;
 const TILE_SIZE = 1.96;
+const DUST_COUNT = 90;
+
+function seededRand(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function createBrushedSteelWallTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const rand = seededRand(8101);
+  ctx.fillStyle = '#92A2AA';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Horizontal brushed steel micro-grain
+  for (let y = 0; y < 256; y += 2) {
+    const shade = 136 + Math.floor((rand() - 0.5) * 18);
+    ctx.fillStyle = `rgba(${shade}, ${shade + 8}, ${shade + 12}, 0.18)`;
+    ctx.fillRect(0, y, 512, 1);
+  }
+
+  // Subtle vertical panel seams
+  ctx.fillStyle = 'rgba(26, 36, 42, 0.35)';
+  for (let x = 128; x < 512; x += 128) {
+    ctx.fillRect(x, 0, 2, 256);
+    ctx.fillStyle = 'rgba(235, 244, 248, 0.14)';
+    ctx.fillRect(x + 2, 0, 1, 256);
+    ctx.fillStyle = 'rgba(26, 36, 42, 0.35)';
+  }
+
+  // Soft floor/ceiling AO gradient for realistic vertical depth
+  const topAo = ctx.createLinearGradient(0, 0, 0, 56);
+  topAo.addColorStop(0, 'rgba(18, 25, 30, 0.42)');
+  topAo.addColorStop(1, 'rgba(18, 25, 30, 0)');
+  ctx.fillStyle = topAo;
+  ctx.fillRect(0, 0, 512, 56);
+
+  const botAo = ctx.createLinearGradient(0, 200, 0, 256);
+  botAo.addColorStop(0, 'rgba(18, 25, 30, 0)');
+  botAo.addColorStop(1, 'rgba(18, 25, 30, 0.35)');
+  ctx.fillStyle = botAo;
+  ctx.fillRect(0, 200, 512, 56);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(3, 1);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createEpoxyTileTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const rand = seededRand(9921);
+  ctx.fillStyle = '#E4E4E4';
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Subtle epoxy terrazzo flecks
+  for (let i = 0; i < 420; i += 1) {
+    const x = rand() * 256;
+    const y = rand() * 256;
+    const s = 1 + rand() * 2.2;
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(255,255,255,0.1)' : 'rgba(24,10,12,0.1)';
+    ctx.fillRect(x, y, s, s);
+  }
+
+  // Slight worn gloss center sheen
+  const sheen = ctx.createRadialGradient(128, 128, 12, 128, 128, 160);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.08)');
+  sheen.addColorStop(1, 'rgba(15,8,8,0.12)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Micro-grout bevel edge
+  ctx.strokeStyle = 'rgba(20, 8, 10, 0.32)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 250, 250);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSteelDeckCeilingTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#252E34';
+  ctx.fillRect(0, 0, 256, 256);
+
+  for (let x = 0; x < 256; x += 32) {
+    ctx.fillStyle = '#2E3940';
+    ctx.fillRect(x, 0, 14, 256);
+    ctx.fillStyle = '#1B2226';
+    ctx.fillRect(x + 14, 0, 4, 256);
+  }
+
+  ctx.strokeStyle = 'rgba(12, 16, 18, 0.4)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 128);
+  ctx.lineTo(256, 128);
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createContactAoTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const grad = ctx.createRadialGradient(128, 128, 16, 128, 128, 124);
+  grad.addColorStop(0, 'rgba(6, 9, 11, 0.56)');
+  grad.addColorStop(0.6, 'rgba(6, 9, 11, 0.24)');
+  grad.addColorStop(1, 'rgba(6, 9, 11, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSoftMoteTexture(): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.45)');
+  grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createDustPointsGeometry(): THREE.BufferGeometry {
+  const rand = seededRand(4411);
+  const positions = new Float32Array(DUST_COUNT * 3);
+  for (let i = 0; i < DUST_COUNT; i += 1) {
+    positions[i * 3] = (rand() - 0.5) * 16.5;
+    positions[i * 3 + 1] = 0.65 + rand() * 4.3;
+    positions[i * 3 + 2] = (rand() - 0.5) * 16.5;
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  return geom;
+}
 
 function createElevatorSignTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -53,7 +238,9 @@ function createElevatorSignTexture(): THREE.CanvasTexture | null {
 }
 
 function IndustrialElevatorFacade() {
+  const { locale } = usePreferences();
   const startElevatorTransition = useLabStore((s) => s.startElevatorTransition);
+  const setHoveredLabel = useLabStore((s) => s.setHoveredLabel);
   const signTex = useMemo(() => createElevatorSignTexture(), []);
 
   useEffect(() => {
@@ -107,9 +294,11 @@ function IndustrialElevatorFacade() {
         frustumCulled={false}
         onPointerOver={() => {
           document.body.style.cursor = 'pointer';
+          setHoveredLabel(locale === 'id' ? 'Lift ke B1 - Basement' : 'Elevator to B1 - Basement');
         }}
         onPointerOut={() => {
           document.body.style.cursor = '';
+          setHoveredLabel(null);
         }}
         onClick={(e) => {
           e.stopPropagation();
@@ -151,6 +340,38 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
   const flangesRef = useRef<THREE.InstancedMesh | null>(null);
   const boltsRef = useRef<THREE.InstancedMesh | null>(null);
   const neonStripsRef = useRef<THREE.InstancedMesh | null>(null);
+  const lightConesRef = useRef<THREE.InstancedMesh | null>(null);
+  const conduitsRef = useRef<THREE.InstancedMesh | null>(null);
+  const drumsRef = useRef<THREE.InstancedMesh | null>(null);
+  const drumBandsRef = useRef<THREE.InstancedMesh | null>(null);
+  const dustRef = useRef<THREE.Points | null>(null);
+  const reducedMotionRef = useRef(false);
+
+  const wallTex = useMemo(() => createBrushedSteelWallTexture(), []);
+  const tileTex = useMemo(() => createEpoxyTileTexture(), []);
+  const ceilingTex = useMemo(() => createSteelDeckCeilingTexture(), []);
+  const aoTex = useMemo(() => createContactAoTexture(), []);
+  const moteTex = useMemo(() => createSoftMoteTexture(), []);
+  const dustGeom = useMemo(() => createDustPointsGeometry(), []);
+
+  useEffect(() => {
+    reducedMotionRef.current =
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  }, []);
+
+  useEffect(() => () => wallTex?.dispose(), [wallTex]);
+  useEffect(() => () => tileTex?.dispose(), [tileTex]);
+  useEffect(() => () => ceilingTex?.dispose(), [ceilingTex]);
+  useEffect(() => () => aoTex?.dispose(), [aoTex]);
+  useEffect(() => () => moteTex?.dispose(), [moteTex]);
+  useEffect(() => () => dustGeom.dispose(), [dustGeom]);
+
+  useFrame(({ clock }) => {
+    if (reducedMotionRef.current || !dustRef.current) return;
+    const t = clock.getElapsedTime();
+    dustRef.current.rotation.y = t * 0.015;
+    dustRef.current.position.y = Math.sin(t * 0.35) * 0.08;
+  });
 
   // Epoxy Red floor tiles (10×10 grid with subtle tonal variation)
   useEffect(() => {
@@ -294,24 +515,81 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
     }
   }, [height]);
 
-  // Cold clinical neon ceiling strip fixtures
+  // Cold clinical neon ceiling strip fixtures + soft volumetric light cones + conduits + corner drums
   useEffect(() => {
-    const mesh = neonStripsRef.current;
-    if (!mesh) return;
     const dummy = new THREE.Object3D();
-    const xs = [-5.4, 5.4];
-    const zs = [-5.5, 0, 5.5];
-    let idx = 0;
-    for (const x of xs) {
-      for (const z of zs) {
-        dummy.position.set(x, height - 0.14, z);
+
+    if (neonStripsRef.current) {
+      const xs = [-5.4, 5.4];
+      const zs = [-5.5, 0, 5.5];
+      let idx = 0;
+      for (const x of xs) {
+        for (const z of zs) {
+          dummy.position.set(x, height - 0.14, z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          neonStripsRef.current.setMatrixAt(idx++, dummy.matrix);
+        }
+      }
+      neonStripsRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (lightConesRef.current) {
+      const xs = [-5.4, 5.4];
+      const zs = [-5.5, 0, 5.5];
+      let idx = 0;
+      for (const x of xs) {
+        for (const z of zs) {
+          dummy.position.set(x, height * 0.5 + 0.1, z);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          lightConesRef.current.setMatrixAt(idx++, dummy.matrix);
+        }
+      }
+      lightConesRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    if (conduitsRef.current) {
+      const cRuns = [-8.2, -1.9, 1.9, 8.2];
+      let idx = 0;
+      for (const x of cRuns) {
+        dummy.position.set(x, height - 0.34, 0);
+        dummy.rotation.set(Math.PI / 2, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        conduitsRef.current.setMatrixAt(idx++, dummy.matrix);
+      }
+      conduitsRef.current.instanceMatrix.needsUpdate = true;
+    }
+
+    const drumCoords: Array<[number, number]> = [
+      [-8.6, -8.6],
+      [-7.85, -8.8],
+      [8.6, -8.6],
+      [7.85, -8.8],
+    ];
+    if (drumsRef.current) {
+      drumCoords.forEach(([dx, dz], i) => {
+        dummy.position.set(dx, 0.46, dz);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
-        mesh.setMatrixAt(idx++, dummy.matrix);
-      }
+        drumsRef.current?.setMatrixAt(i, dummy.matrix);
+      });
+      drumsRef.current.instanceMatrix.needsUpdate = true;
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    if (drumBandsRef.current) {
+      drumCoords.forEach(([dx, dz], i) => {
+        dummy.position.set(dx, 0.52, dz);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        drumBandsRef.current?.setMatrixAt(i, dummy.matrix);
+      });
+      drumBandsRef.current.instanceMatrix.needsUpdate = true;
+    }
   }, [height]);
 
   const initialItems = data?.initialItems ?? [];
@@ -328,23 +606,24 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
 
   return (
     <group name="superlab-floor-root">
-      <color attach="background" args={['#CBD6DB']} />
-      <fog attach="fog" args={['#CBD6DB', 13, 30]} />
+      <color attach="background" args={['#1D272C']} />
+      <fog attach="fog" args={['#1D272C', 12, 29]} />
 
-      {/* Cold clinical ambient + directional + neon bay fill */}
-      <hemisphereLight args={['#F0F8FC', '#4A1E20', 0.92]} />
-      <directionalLight position={[4, 5.2, 6]} intensity={0.78} color="#F5FAFD" />
-      <pointLight position={[-5.4, 4.8, 0]} intensity={0.9} distance={14} decay={2} color="#E6F6FF" />
-      <pointLight position={[5.4, 4.8, 0]} intensity={0.9} distance={14} decay={2} color="#E6F6FF" />
-      <pointLight position={[0, 4.6, -6]} intensity={0.75} distance={12} decay={2} color="#E6F6FF" />
+      {/* Deeper clinical industrial lighting with cool overhead neon + warm red epoxy bounce */}
+      <hemisphereLight args={['#DDF1FA', '#3D1719', 0.68]} />
+      <directionalLight position={[4, 5.2, 6]} intensity={0.72} color="#EBF6FC" />
+      <pointLight position={[-5.4, 4.7, 0]} intensity={1.15} distance={15} decay={2} color="#DFF4FF" />
+      <pointLight position={[5.4, 4.7, 0]} intensity={1.15} distance={15} decay={2} color="#DFF4FF" />
+      <pointLight position={[0, 4.5, -6.2]} intensity={1.05} distance={13} decay={2} color="#E6F8FF" />
+      <pointLight position={[0, 4.2, 6.2]} intensity={0.75} distance={12} decay={2} color="#D8EEFA" />
 
       {/* Dark Epoxy grout sub-floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow frustumCulled={false}>
         <planeGeometry args={[20.2, 20.2]} />
-        <meshStandardMaterial color="#2D1214" roughness={0.85} />
+        <meshStandardMaterial color="#240E10" roughness={0.85} />
       </mesh>
 
-      {/* Instanced Epoxy Red floor tiles */}
+      {/* Instanced Epoxy Red floor tiles with procedural terrazzo grain */}
       <instancedMesh
         ref={tilesRef}
         args={[undefined, undefined, TILE_COUNT]}
@@ -352,31 +631,62 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
         frustumCulled={false}
       >
         <planeGeometry args={[TILE_SIZE, TILE_SIZE]} />
-        <meshStandardMaterial roughness={0.34} metalness={0.14} />
+        <meshStandardMaterial map={tileTex ?? undefined} roughness={0.32} metalness={0.16} />
       </instancedMesh>
 
-      {/* Industrial steel ceiling deck */}
+      {/* Soft radial contact-AO shadow planes grounding major stations */}
+      {aoTex && (
+        <group name="superlab-contact-ao">
+          <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false}>
+            <planeGeometry args={[4.8, 4.8]} />
+            <meshBasicMaterial map={aoTex} transparent depthWrite={false} opacity={0.82} />
+          </mesh>
+          <mesh position={[8.1, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false}>
+            <planeGeometry args={[3.2, 5.2]} />
+            <meshBasicMaterial map={aoTex} transparent depthWrite={false} opacity={0.76} />
+          </mesh>
+          <mesh position={[-8.1, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false}>
+            <planeGeometry args={[3.0, 4.4]} />
+            <meshBasicMaterial map={aoTex} transparent depthWrite={false} opacity={0.76} />
+          </mesh>
+          <mesh position={[-8.2, 0.015, -8.6]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false}>
+            <planeGeometry args={[2.5, 1.8]} />
+            <meshBasicMaterial map={aoTex} transparent depthWrite={false} opacity={0.68} />
+          </mesh>
+          <mesh position={[8.2, 0.015, -8.6]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false}>
+            <planeGeometry args={[2.5, 1.8]} />
+            <meshBasicMaterial map={aoTex} transparent depthWrite={false} opacity={0.68} />
+          </mesh>
+        </group>
+      )}
+
+      {/* Industrial ribbed steel ceiling deck */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, height, 0]} frustumCulled={false}>
         <planeGeometry args={[20.2, 20.2]} />
-        <meshStandardMaterial color="#2D373D" roughness={0.72} metalness={0.42} />
+        <meshStandardMaterial
+          map={ceilingTex ?? undefined}
+          color="#6A7880"
+          roughness={0.72}
+          metalness={0.44}
+        />
       </mesh>
 
-      {/* Brushed Steel outer walls (frustumCulled={false} prevents pop-in on rapid turns) */}
+      {/* Brushed Steel outer walls with vertical seams & AO gradient */}
       <mesh position={[0, height / 2, -10]} frustumCulled={false}>
         <planeGeometry args={[20.2, height]} />
-        <meshStandardMaterial color="#B5C2C8" roughness={0.48} metalness={0.45} />
+        <meshStandardMaterial map={wallTex ?? undefined} color="#A6B4BA" roughness={0.46} metalness={0.52} />
       </mesh>
       <mesh position={[0, height / 2, 10]} rotation={[0, Math.PI, 0]} frustumCulled={false}>
         <planeGeometry args={[20.2, height]} />
-        <meshStandardMaterial color="#B5C2C8" roughness={0.48} metalness={0.45} />
+        <meshStandardMaterial map={wallTex ?? undefined} color="#A6B4BA" roughness={0.46} metalness={0.52} />
       </mesh>
       <mesh position={[-10, height / 2, 0]} rotation={[0, Math.PI / 2, 0]} frustumCulled={false}>
         <planeGeometry args={[20.2, height]} />
-        <meshStandardMaterial color="#AAB8BE" roughness={0.48} metalness={0.45} />
+        <meshStandardMaterial map={wallTex ?? undefined} color="#9BAAB0" roughness={0.46} metalness={0.52} />
       </mesh>
       <mesh position={[10, height / 2, 0]} rotation={[0, -Math.PI / 2, 0]} frustumCulled={false}>
         <planeGeometry args={[20.2, height]} />
-        <meshStandardMaterial color="#AAB8BE" roughness={0.48} metalness={0.45} />
+        <meshStandardMaterial map={wallTex ?? undefined} color="#9BAAB0" roughness={0.46} metalness={0.52} />
       </mesh>
 
       {/* Dark brushed steel dado lower wainscot band along all walls */}
@@ -449,6 +759,62 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
           toneMapped={false}
         />
       </instancedMesh>
+
+      {/* Instanced subtle additive volumetric light cones under neon bays (1 draw call) */}
+      <instancedMesh ref={lightConesRef} args={[undefined, undefined, 6]} frustumCulled={false}>
+        <coneGeometry args={[2.35, height - 0.5, 16, 1, true]} />
+        <meshBasicMaterial
+          color="#BCEBFF"
+          transparent
+          opacity={0.042}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+
+      {/* Faint cyan halo column around the Reactor Core */}
+      <mesh position={[0, height * 0.5, 0]} frustumCulled={false}>
+        <cylinderGeometry args={[2.05, 2.55, height - 0.4, 24, 1, true]} />
+        <meshBasicMaterial
+          color="#38BDF8"
+          transparent
+          opacity={0.045}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Instanced overhead dark steel conduit rails */}
+      <instancedMesh ref={conduitsRef} args={[undefined, undefined, 4]} frustumCulled={false}>
+        <cylinderGeometry args={[0.055, 0.055, 20, 8]} />
+        <meshStandardMaterial color="#252E34" roughness={0.55} metalness={0.76} />
+      </instancedMesh>
+
+      {/* Instanced stainless steel chemical drums tucked cleanly in back corners */}
+      <instancedMesh ref={drumsRef} args={[undefined, undefined, 4]} frustumCulled={false}>
+        <cylinderGeometry args={[0.28, 0.28, 0.92, 14]} />
+        <meshStandardMaterial color="#3A4A54" roughness={0.38} metalness={0.74} />
+      </instancedMesh>
+      <instancedMesh ref={drumBandsRef} args={[undefined, undefined, 4]} frustumCulled={false}>
+        <cylinderGeometry args={[0.292, 0.292, 0.16, 14]} />
+        <meshStandardMaterial color="#D4A017" roughness={0.48} metalness={0.28} />
+      </instancedMesh>
+
+      {/* Lightweight cleanroom floating ionization/dust motes (1 draw call) */}
+      <points ref={dustRef} geometry={dustGeom} frustumCulled={false}>
+        <pointsMaterial
+          color="#CBEFFF"
+          map={moteTex ?? undefined}
+          size={0.085}
+          transparent
+          opacity={0.48}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          sizeAttenuation
+        />
+      </points>
 
       {/* Core & Stations */}
       <ReactorCore hologramCutoutUrl={hologramCutoutUrl} />

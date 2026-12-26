@@ -3,6 +3,11 @@ import type { Locale, PortfolioItemRecord } from '../../../data/portfolio';
 
 export const MAX_SPIRAL_TEXTURES = 16;
 
+export const SPIRAL_CARD_WIDTH = 1.24;
+export const SPIRAL_CARD_HEIGHT = 0.80;
+export const SPIRAL_FRAME_PADDING = 0.06;
+export const SPIRAL_MIN_CHORD = 1.54;
+
 export interface DisposableTexture {
   dispose(): void;
 }
@@ -141,8 +146,27 @@ export interface SpiralLayoutOptions {
 }
 
 /**
+ * Computes a ring radius wide enough that adjacent cards always clear
+ * `SPIRAL_MIN_CHORD` (guaranteeing zero overlap for 1..16 cards).
+ */
+export function getSpiralRingRadius(total: number, baseRadius = 2.55): number {
+  const safeTotal = Math.max(1, Math.min(MAX_SPIRAL_TEXTURES, Math.floor(total)));
+  if (safeTotal <= 2) return baseRadius;
+  const needed = SPIRAL_MIN_CHORD / (2 * Math.sin(Math.PI / safeTotal));
+  return Math.max(baseRadius, needed);
+}
+
+/**
+ * Returns the angular spacing (radians) between adjacent cards inside a single-turn ring.
+ */
+export function getSpiralAngleStep(total: number): number {
+  const safeTotal = Math.max(1, Math.min(MAX_SPIRAL_TEXTURES, Math.floor(total)));
+  return (Math.PI * 2) / safeTotal;
+}
+
+/**
  * Computes the world-space position and outward Y rotation for card `index`
- * inside a helical ring of `total` items (clamped to 1..16).
+ * inside a single-revolution helical ring of `total` items (clamped to 1..16).
  *
  * Angle 0 sits on the +Z axis facing the L1 spawn camera at (0, 7.2).
  */
@@ -155,30 +179,30 @@ export function computeSpiralSlotTransform(
   const safeTotal = Math.max(1, Math.min(MAX_SPIRAL_TEXTURES, Math.floor(total)));
   const safeIndex = Math.max(0, Math.min(safeTotal - 1, Math.floor(index)));
 
-  const baseRadius = options.baseRadius ?? 2.38;
-  const centerY = options.centerY ?? 1.9;
-  const maxVerticalSpan = options.maxVerticalSpan ?? 1.75;
-  const turns = options.turns ?? (safeTotal <= 6 ? 1 : safeTotal <= 12 ? 1.35 : 1.7);
+  const ringRadius = getSpiralRingRadius(safeTotal, options.baseRadius ?? 2.55);
+  const centerY = options.centerY ?? 1.88;
+  const maxVerticalSpan = options.maxVerticalSpan ?? 0.68;
+  const turns = options.turns ?? 1;
 
   if (safeTotal === 1) {
     const angle = angleOffset;
     return {
       index: 0,
-      position: [Math.sin(angle) * baseRadius, centerY, Math.cos(angle) * baseRadius],
+      position: [Math.sin(angle) * ringRadius, centerY, Math.cos(angle) * ringRadius],
       rotationY: angle,
       angle,
-      radius: baseRadius,
+      radius: ringRadius,
     };
   }
 
   const t = safeIndex / (safeTotal - 1); // 0..1
   const normalizedSpan = Math.min(1, (safeTotal - 1) / (MAX_SPIRAL_TEXTURES - 1));
-  const verticalSpan = 0.25 + maxVerticalSpan * Math.sqrt(normalizedSpan);
+  const verticalSpan = 0.16 + maxVerticalSpan * Math.sqrt(normalizedSpan);
   const y = centerY - verticalSpan * 0.5 + t * verticalSpan;
 
   const angleStep = (Math.PI * 2 * turns) / safeTotal;
   const angle = safeIndex * angleStep + angleOffset;
-  const radius = baseRadius + Math.sin(t * Math.PI) * 0.14;
+  const radius = ringRadius + Math.sin(t * Math.PI) * 0.06;
 
   return {
     index: safeIndex,
@@ -238,7 +262,7 @@ function wrapCanvasText(
 }
 
 /**
- * Generates a crisp procedural lab-card poster canvas when `thumbUrl === null`
+ * Generates a crisp high-contrast preview poster canvas when `thumbUrl === null`
  * or when loading a remote WebP thumbnail fails.
  */
 export function createProceduralPosterCanvas(
@@ -248,50 +272,35 @@ export function createProceduralPosterCanvas(
   if (typeof document === 'undefined') return null;
 
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 320;
+  canvas.width = 768;
+  canvas.height = 480;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
   const isCert = item.type === 'CERTIFICATE';
   const accent = isCert ? '#EAB308' : '#38BDF8';
   const accentSoft = isCert ? 'rgba(234, 179, 8, 0.16)' : 'rgba(56, 189, 248, 0.16)';
-  const bg = '#0F1518';
-  const surface = '#162025';
+  const bg = '#0C1215';
+  const surface = '#141E24';
   const title = locale === 'id' ? item.titleId : item.titleEn;
   const role = locale === 'id' ? item.roleId : item.roleEn;
+  const desc = (locale === 'id' ? item.descId : item.descEn) || '';
 
   // Base sterile dark plate
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 320);
+  ctx.fillRect(0, 0, 768, 480);
 
   // Subtle recessed inner panel
   ctx.fillStyle = surface;
-  ctx.fillRect(16, 16, 480, 288);
+  ctx.fillRect(20, 20, 728, 440);
 
   // Outer hairline border + top accent strip
-  ctx.strokeStyle = 'rgba(184, 195, 200, 0.32)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(16, 16, 480, 288);
+  ctx.strokeStyle = 'rgba(184, 202, 212, 0.36)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(20, 20, 728, 440);
 
   ctx.fillStyle = accent;
-  ctx.fillRect(16, 16, 480, 6);
-
-  // Corner registration brackets
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
-  // Bottom-left
-  ctx.beginPath();
-  ctx.moveTo(28, 280);
-  ctx.lineTo(28, 292);
-  ctx.lineTo(42, 292);
-  ctx.stroke();
-  // Bottom-right
-  ctx.beginPath();
-  ctx.moveTo(484, 280);
-  ctx.lineTo(484, 292);
-  ctx.lineTo(470, 292);
-  ctx.stroke();
+  ctx.fillRect(20, 20, 728, 8);
 
   // Type badge pill
   const badgeText = isCert
@@ -301,62 +310,122 @@ export function createProceduralPosterCanvas(
     : locale === 'id'
       ? 'PROYEK'
       : 'PROJECT';
-  ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
-  const badgeWidth = Math.ceil(ctx.measureText(badgeText).width) + 26;
+  ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
+  const badgeWidth = Math.ceil(ctx.measureText(badgeText).width) + 30;
   ctx.fillStyle = accentSoft;
-  ctx.fillRect(36, 40, badgeWidth, 30);
+  ctx.fillRect(48, 52, badgeWidth, 36);
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(36, 40, badgeWidth, 30);
+  ctx.lineWidth = 1.8;
+  ctx.strokeRect(48, 52, badgeWidth, 36);
   ctx.fillStyle = accent;
   ctx.textBaseline = 'middle';
-  ctx.fillText(badgeText, 49, 55);
+  ctx.fillText(badgeText, 63, 70);
 
-  // Optional date / year stamp top-right
-  const stamp = item.issuedDate ? item.issuedDate.slice(0, 4) : isCert ? 'CERT' : 'LAB';
-  ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillStyle = '#9FB1B8';
+  // Right stamp (featured / year)
+  const stampParts: string[] = [];
+  if (item.isFeatured && !isCert) {
+    stampParts.push(locale === 'id' ? 'UNGGULAN' : 'FEATURED');
+  }
+  if (item.issuedDate) {
+    stampParts.push(item.issuedDate.slice(0, 4));
+  }
+  const stamp = stampParts.length > 0 ? stampParts.join(' · ') : isCert ? 'CERT' : 'LAB';
+  ctx.font = '600 17px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillStyle = '#B2C5CD';
   ctx.textAlign = 'right';
-  ctx.fillText(stamp, 476, 55);
+  ctx.fillText(stamp, 720, 70);
   ctx.textAlign = 'left';
 
   // Main title
-  ctx.fillStyle = '#EEF3F5';
+  ctx.fillStyle = '#F2F7F9';
   ctx.textBaseline = 'top';
-  ctx.font = '700 34px "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif';
-  const titleLines = wrapCanvasText(ctx, title, 438, 2);
+  ctx.font = '700 44px "Chakra Petch", "IBM Plex Sans", system-ui, sans-serif';
+  const titleLines = wrapCanvasText(ctx, title, 672, 2);
   titleLines.forEach((line, i) => {
-    ctx.fillText(line, 36, 98 + i * 42);
+    ctx.fillText(line, 48, 114 + i * 50);
   });
 
   // Role subtitle
-  const roleY = titleLines.length > 1 ? 188 : 150;
-  ctx.fillStyle = '#9FC5D4';
-  ctx.font = '500 20px "IBM Plex Sans", system-ui, sans-serif';
-  const roleLines = wrapCanvasText(ctx, role, 438, 1);
+  const roleY = titleLines.length > 1 ? 222 : 176;
+  ctx.fillStyle = '#89D3F5';
+  ctx.font = '600 22px "IBM Plex Sans", system-ui, sans-serif';
+  const roleLines = wrapCanvasText(ctx, role, 672, 1);
   if (roleLines[0]) {
-    ctx.fillText(roleLines[0], 36, roleY);
+    ctx.fillText(roleLines[0], 48, roleY);
+  }
+
+  // Short readable description excerpt (up to 2 lines)
+  if (desc.trim()) {
+    const descY = roleY + 38;
+    ctx.fillStyle = '#C8D8DF';
+    ctx.font = '400 20px "IBM Plex Sans", system-ui, sans-serif';
+    const descLines = wrapCanvasText(ctx, desc, 672, 2);
+    descLines.forEach((line, i) => {
+      ctx.fillText(line, 48, descY + i * 28);
+    });
   }
 
   // Up to 3 stack tags
   const tags = item.techStack.slice(0, 3);
-  let tagX = 36;
-  const tagY = 236;
-  ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
+  let tagX = 48;
+  const tagY = 336;
+  ctx.font = '600 16px "JetBrains Mono", ui-monospace, monospace';
   ctx.textBaseline = 'middle';
   for (const tag of tags) {
-    const label = tag.toUpperCase().slice(0, 14);
-    const width = Math.ceil(ctx.measureText(label).width) + 22;
-    if (tagX + width > 476) break;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
-    ctx.fillRect(tagX, tagY, width, 32);
-    ctx.strokeStyle = 'rgba(184, 195, 200, 0.35)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(tagX, tagY, width, 32);
-    ctx.fillStyle = '#DCE6EA';
-    ctx.fillText(label, tagX + 11, tagY + 16);
-    tagX += width + 10;
+    const label = tag.toUpperCase().slice(0, 15);
+    const width = Math.ceil(ctx.measureText(label).width) + 26;
+    if (tagX + width > 720) break;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.fillRect(tagX, tagY, width, 36);
+    ctx.strokeStyle = 'rgba(184, 202, 212, 0.38)';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(tagX, tagY, width, 36);
+    ctx.fillStyle = '#E4EDF1';
+    ctx.fillText(label, tagX + 13, tagY + 18);
+    tagX += width + 12;
   }
+
+  // Bottom bar with live/repo indicators and click cue
+  ctx.fillStyle = '#0A1013';
+  ctx.fillRect(20, 396, 728, 64);
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(20, 396);
+  ctx.lineTo(748, 396);
+  ctx.stroke();
+
+  let pillX = 48;
+  ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
+  if (item.liveUrl) {
+    const label = locale === 'id' ? 'DEMO LANGSUNG' : 'LIVE DEMO';
+    const w = Math.ceil(ctx.measureText(label).width) + 28;
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.26)';
+    ctx.fillRect(pillX, 412, w, 32);
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pillX, 412, w, 32);
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillText(label, pillX + 14, 428);
+    pillX += w + 12;
+  }
+  if (item.repoUrl) {
+    const label = 'GITHUB REPO';
+    const w = Math.ceil(ctx.measureText(label).width) + 28;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.fillRect(pillX, 412, w, 32);
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(pillX, 412, w, 32);
+    ctx.fillStyle = '#E6F0F4';
+    ctx.fillText(label, pillX + 14, 428);
+  }
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = accent;
+  ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText(locale === 'id' ? 'KLIK DETAIL' : 'CLICK TO INSPECT', 720, 428);
+  ctx.textAlign = 'left';
 
   return canvas;
 }

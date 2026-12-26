@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { UnifiedSkillRecord } from '../../../data/portfolio';
 import { useLabStore } from '../../../lib/lab/store';
+import { usePreferences } from '../../../lib/preferences';
+import { loadReactIconImage } from '../../../lib/tech-icons';
 
 export interface PeriodicBoardProps {
   skills: UnifiedSkillRecord[];
@@ -17,56 +19,52 @@ function getCategoryAccent(categoryEn: string): string {
   return '#14B8A6';
 }
 
-function createPeriodicBoardTexture(skills: UnifiedSkillRecord[]): THREE.CanvasTexture | null {
-  if (typeof document === 'undefined') return null;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 2048;
-  canvas.height = 960;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
+function drawPeriodicBoardCanvas(
+  ctx: CanvasRenderingContext2D,
+  skills: UnifiedSkillRecord[],
+  loadedIcons?: Map<string, HTMLImageElement | null>,
+): void {
   // Background plate
-  ctx.fillStyle = '#0E1517';
-  ctx.fillRect(0, 0, 2048, 960);
+  ctx.fillStyle = '#0D1417';
+  ctx.fillRect(0, 0, 2048, 1024);
 
   // Subtle recessed border
   ctx.strokeStyle = 'rgba(134, 158, 168, 0.45)';
   ctx.lineWidth = 6;
-  ctx.strokeRect(20, 20, 2008, 920);
+  ctx.strokeRect(20, 20, 2008, 984);
 
   // Header bar styled like Breaking Bad elemental title
   ctx.fillStyle = '#1B3A26';
-  ctx.fillRect(48, 48, 66, 66);
+  ctx.fillRect(48, 48, 68, 68);
   ctx.strokeStyle = '#4ADE80';
   ctx.lineWidth = 3;
-  ctx.strokeRect(48, 48, 66, 66);
+  ctx.strokeRect(48, 48, 68, 68);
   ctx.fillStyle = '#E6FBF0';
   ctx.font = '700 32px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Sk', 81, 82);
+  ctx.fillText('Sk', 82, 83);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = '#E7F0F3';
   ctx.font = '700 42px "Chakra Petch", sans-serif';
-  ctx.fillText('PERIODIC TABLE OF STACK', 136, 82);
+  ctx.fillText('STACK & LANGUAGES', 138, 83);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#9FB1B8';
   ctx.font = '600 24px "JetBrains Mono", monospace';
-  ctx.fillText(`${skills.length} ELEMENTS`, 1996, 82);
+  ctx.fillText(`${skills.length} ELEMENTS`, 1996, 83);
 
   // Tile grid layout
   const cols = Math.min(8, Math.max(4, Math.ceil(Math.sqrt(skills.length * 2.2))));
   const rows = Math.max(1, Math.ceil(skills.length / cols));
   const areaX = 48;
-  const areaY = 148;
+  const areaY = 152;
   const areaW = 1952;
-  const areaH = 760;
-  const gap = 20;
+  const areaH = 816;
+  const gap = 22;
   const tileW = (areaW - gap * (cols - 1)) / cols;
-  const tileH = Math.min(230, (areaH - gap * (rows - 1)) / rows);
+  const tileH = Math.min(260, (areaH - gap * (rows - 1)) / rows);
 
   skills.forEach((skill, idx) => {
     const col = idx % cols;
@@ -76,7 +74,7 @@ function createPeriodicBoardTexture(skills: UnifiedSkillRecord[]): THREE.CanvasT
     const accent = getCategoryAccent(skill.categoryEn);
 
     // Tile fill
-    ctx.fillStyle = '#141E22';
+    ctx.fillStyle = '#131D22';
     ctx.fillRect(x, y, tileW, tileH);
 
     // Top color accent strip
@@ -84,56 +82,106 @@ function createPeriodicBoardTexture(skills: UnifiedSkillRecord[]): THREE.CanvasT
     ctx.fillRect(x, y, tileW, 8);
 
     // Tile border
-    ctx.strokeStyle = 'rgba(220, 232, 238, 0.25)';
+    ctx.strokeStyle = 'rgba(220, 232, 238, 0.28)';
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, tileW, tileH);
 
-    // Atomic number
+    // Atomic number top-left
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#9FB1B8';
-    ctx.font = '600 22px "JetBrains Mono", monospace';
+    ctx.font = '600 21px "JetBrains Mono", monospace';
     ctx.fillText(String(skill.atomicNumber), x + 16, y + 18);
 
-    // Level indicator ONLY when level !== null
-    if (skill.level !== null) {
-      ctx.textAlign = 'right';
+    // Small element symbol badge (and optional level %) top-right
+    ctx.textAlign = 'right';
+    ctx.fillStyle = skill.level !== null ? accent : 'rgba(184, 202, 209, 0.72)';
+    ctx.font = '600 19px "JetBrains Mono", monospace';
+    ctx.fillText(
+      skill.level !== null ? `${skill.symbol} · ${skill.level}%` : skill.symbol,
+      x + tileW - 16,
+      y + 18,
+    );
+
+    // Official react-icons vector logo centered in the tile
+    const iconSize = Math.min(tileW, tileH) * 0.42;
+    const iconImg = loadedIcons?.get(skill.id);
+    if (iconImg) {
+      ctx.drawImage(
+        iconImg,
+        x + tileW / 2 - iconSize / 2,
+        y + tileH * 0.51 - iconSize / 2,
+        iconSize,
+        iconSize,
+      );
+    } else {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = accent;
-      ctx.fillText(`${skill.level}%`, x + tileW - 16, y + 18);
+      ctx.font = '700 44px "Chakra Petch", sans-serif';
+      ctx.fillText(skill.symbol, x + tileW / 2, y + tileH * 0.51);
     }
 
-    // Symbol
+    // Skill name at bottom
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#F2F7F9';
-    ctx.font = `700 ${Math.min(72, Math.floor(tileH * 0.36))}px "Chakra Petch", sans-serif`;
-    ctx.fillText(skill.symbol, x + tileW / 2, y + tileH * 0.52);
-
-    // Name
-    ctx.fillStyle = '#B8CAD1';
+    ctx.fillStyle = '#E6F0F4';
     ctx.font = '600 21px "IBM Plex Sans", sans-serif';
-    ctx.fillText(skill.name.slice(0, 16), x + tileW / 2, y + tileH - 30);
+    ctx.fillText(skill.name.slice(0, 18), x + tileW / 2, y + tileH - 30);
   });
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.needsUpdate = true;
-  return texture;
 }
 
 export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
+  const { locale } = usePreferences();
   const enterStation = useLabStore((s) => s.enterStation);
+  const setHoveredLabel = useLabStore((s) => s.setHoveredLabel);
   const rivetsRef = useRef<THREE.InstancedMesh | null>(null);
 
-  const boardTexture = useMemo(() => createPeriodicBoardTexture(skills), [skills]);
+  const boardBundle = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 2048;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    drawPeriodicBoardCanvas(ctx, skills);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    return { canvas, ctx, texture };
+  }, [skills]);
+
+  // Hydrate official react-icons SVG logos onto the 3D board texture asynchronously
+  useEffect(() => {
+    if (!boardBundle) return;
+    let cancelled = false;
+
+    Promise.all(
+      skills.map(async (skill) => {
+        const img = await loadReactIconImage(skill.iconKey, skill.name, 128);
+        return [skill.id, img] as const;
+      }),
+    ).then((entries) => {
+      if (cancelled) return;
+      const loadedMap = new Map<string, HTMLImageElement | null>(entries);
+      drawPeriodicBoardCanvas(boardBundle.ctx, skills, loadedMap);
+      boardBundle.texture.needsUpdate = true;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [boardBundle, skills]);
 
   useEffect(() => {
     return () => {
-      boardTexture?.dispose();
+      boardBundle?.texture.dispose();
     };
-  }, [boardTexture]);
+  }, [boardBundle]);
 
   useEffect(() => {
     if (!rivetsRef.current) return;
@@ -191,9 +239,11 @@ export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
         frustumCulled={false}
         onPointerOver={() => {
           document.body.style.cursor = 'pointer';
+          setHoveredLabel(locale === 'id' ? 'Papan Periodik · Klik' : 'Periodic Board · Click');
         }}
         onPointerOut={() => {
           document.body.style.cursor = '';
+          setHoveredLabel(null);
         }}
         onClick={(e) => {
           e.stopPropagation();
@@ -201,7 +251,7 @@ export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
         }}
       >
         <planeGeometry args={[6.08, 2.66]} />
-        <meshBasicMaterial map={boardTexture ?? undefined} color="#FFFFFF" toneMapped={false} />
+        <meshBasicMaterial map={boardBundle?.texture ?? undefined} color="#FFFFFF" toneMapped={false} />
       </mesh>
     </group>
   );

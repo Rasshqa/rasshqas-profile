@@ -94,11 +94,11 @@ export default function LabGateways() {
   const statusLabel =
     activeGateway === 'trapdoor'
       ? locale === 'id'
-        ? 'Membuka palka besi menuju Lab & Basement...'
-        : 'Opening iron hatch into Lab & Basement...'
+        ? 'Membuka palka besi...'
+        : 'Opening the iron hatch...'
       : locale === 'id'
-        ? 'Membuka pintu vault menuju Superlab...'
-        : 'Unsealing vault door into the Superlab...';
+        ? 'Membuka pintu ke Lab...'
+        : 'Opening the door to the Lab...';
 
   return (
     <AnimatePresence>

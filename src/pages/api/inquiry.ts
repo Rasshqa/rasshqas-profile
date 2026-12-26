@@ -129,8 +129,8 @@ export const POST: APIRoute = async ({ request }) => {
           ok: false,
           code: 'DB_NOT_CONFIGURED',
           message: {
-            id: 'Koneksi Supabase Postgres belum diisi pada variabel DATABASE_URL. Anda tetap dapat mengirim brief ini langsung melalui tombol email di bawah.',
-            en: 'Supabase Postgres DATABASE_URL is not configured yet. You can send your brief directly via the email action below.',
+            id: 'Formulir ini sedang tidak aktif. Kirim brief langsung lewat tombol email di bawah.',
+            en: 'This form is offline right now. Send your brief straight through the email button below.',
           },
         }),
         { status: 503, headers: { 'Content-Type': 'application/json' } },

@@ -55,6 +55,9 @@ export class LabAudioEngine {
   private enabledOverrides: Set<AudioOverrideKey>;
   private overridePaths: Partial<Record<AudioOverrideKey, string>>;
   private dripTimer: number | null = null;
+  private beatTimer: number | null = null;
+  private beatStep = 0;
+  private activeBeatTrack: number | null = null;
   private currentFloor: FloorId = 'L1';
   private muted = false;
   private unlocked = false;
@@ -152,8 +155,169 @@ export class LabAudioEngine {
 
   public setFloor(floor: FloorId): void {
     this.currentFloor = floor;
+    if (floor !== 'B1') {
+      this.stopBasementBeatTimer();
+    } else if (this.activeBeatTrack !== null && this.unlocked && !this.muted) {
+      this.startBasementBeatTimer();
+    }
     if (!this.unlocked) return;
     this.applyFloorMix(floor);
+  }
+
+  public getBasementBeat(): number | null {
+    return this.activeBeatTrack;
+  }
+
+  public setBasementBeat(trackIndex: number | null): void {
+    this.activeBeatTrack = trackIndex;
+    this.beatStep = 0;
+    this.stopBasementBeatTimer();
+    if (trackIndex === null) return;
+    this.unlock();
+    if (this.currentFloor === 'B1' && !this.muted && !this.disposed) {
+      this.startBasementBeatTimer();
+    }
+  }
+
+  public playPunchThud(): void {
+    if (!this.unlocked || !this.ctx || !this.masterGain || this.muted) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(118 + Math.random() * 18, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.14);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.2);
+
+    if (this.whiteNoiseBuffer) {
+      const slap = ctx.createBufferSource();
+      slap.buffer = this.whiteNoiseBuffer;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(520, now);
+      const sg = ctx.createGain();
+      sg.gain.setValueAtTime(0.14, now);
+      sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+      slap.connect(lp);
+      lp.connect(sg);
+      sg.connect(this.masterGain);
+      slap.start(now);
+      slap.stop(now + 0.09);
+    }
+  }
+
+  public playArcadeBlip(freq = 520, durationSec = 0.065): void {
+    if (!this.unlocked || !this.ctx || !this.masterGain || this.muted) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + durationSec * 0.6);
+    gain.gain.setValueAtTime(0.065, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + durationSec + 0.01);
+  }
+
+  private startBasementBeatTimer(): void {
+    this.stopBasementBeatTimer();
+    const intervalMs = this.activeBeatTrack === 1 ? 360 : 280;
+    this.playBeatStep();
+    this.beatTimer = window.setInterval(() => {
+      if (this.disposed || this.muted || this.currentFloor !== 'B1' || this.activeBeatTrack === null) {
+        return;
+      }
+      this.playBeatStep();
+    }, intervalMs);
+  }
+
+  private stopBasementBeatTimer(): void {
+    if (this.beatTimer !== null) {
+      window.clearInterval(this.beatTimer);
+      this.beatTimer = null;
+    }
+  }
+
+  private playBeatStep(): void {
+    if (!this.ctx || !this.b1Gain) return;
+    const ctx = this.ctx;
+    const now = ctx.currentTime;
+    const step = this.beatStep % 16;
+    this.beatStep += 1;
+
+    if (this.activeBeatTrack === 0) {
+      // Moody post-punk bassline + soft kick pulse
+      const bassNotes = [82.41, 82.41, 98.0, 110.0, 110.0, 98.0, 73.42, 73.42];
+      const note = bassNotes[Math.floor(step / 2) % bassNotes.length];
+      if (step % 2 === 0) {
+        const osc = ctx.createOscillator();
+        const lp = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(note, now);
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(340, now);
+        gain.gain.setValueAtTime(0.085, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        osc.connect(lp);
+        lp.connect(gain);
+        gain.connect(this.b1Gain);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      }
+      if (step % 4 === 0) {
+        const kick = ctx.createOscillator();
+        const kg = ctx.createGain();
+        kick.type = 'sine';
+        kick.frequency.setValueAtTime(115, now);
+        kick.frequency.exponentialRampToValueAtTime(38, now + 0.12);
+        kg.gain.setValueAtTime(0.14, now);
+        kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        kick.connect(kg);
+        kg.connect(this.b1Gain);
+        kick.start(now);
+        kick.stop(now + 0.18);
+      }
+    } else {
+      // Warm slow lo-fi chord groove
+      const chords = [
+        [146.83, 220.0, 261.63],
+        [130.81, 196.0, 246.94],
+        [110.0, 164.81, 220.0],
+        [123.47, 185.0, 246.94],
+      ];
+      if (step % 4 === 0) {
+        const chord = chords[Math.floor(step / 4) % chords.length];
+        chord.forEach((f) => {
+          const osc = ctx.createOscillator();
+          const lp = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(680, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.042, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+          osc.connect(lp);
+          lp.connect(g);
+          g.connect(this.b1Gain!);
+          osc.start(now);
+          osc.stop(now + 1.3);
+        });
+      }
+    }
   }
 
   public playElevatorSlide(): void {
@@ -260,6 +424,8 @@ export class LabAudioEngine {
       window.clearTimeout(this.dripTimer);
       this.dripTimer = null;
     }
+    this.stopBasementBeatTimer();
+    this.activeBeatTrack = null;
 
     for (const src of this.activeSources) {
       try {
@@ -337,7 +503,33 @@ export class LabAudioEngine {
     l1Harmonic.start();
     this.activeSources.push(l1Harmonic);
 
-    // B1: Faint CRT static hiss + low concrete rumble
+    // Subtle LFO-modulated Reactor harmonic pad (cleanroom containment hum)
+    const reactorPadA = ctx.createOscillator();
+    reactorPadA.type = 'sine';
+    reactorPadA.frequency.setValueAtTime(220, ctx.currentTime);
+    const reactorPadB = ctx.createOscillator();
+    reactorPadB.type = 'sine';
+    reactorPadB.frequency.setValueAtTime(330, ctx.currentTime);
+    const reactorPadGain = ctx.createGain();
+    reactorPadGain.gain.setValueAtTime(0.008, ctx.currentTime);
+
+    const padLfo = ctx.createOscillator();
+    padLfo.type = 'sine';
+    padLfo.frequency.setValueAtTime(0.18, ctx.currentTime);
+    const padLfoDepth = ctx.createGain();
+    padLfoDepth.gain.setValueAtTime(0.003, ctx.currentTime);
+    padLfo.connect(padLfoDepth);
+    padLfoDepth.connect(reactorPadGain.gain);
+
+    reactorPadA.connect(reactorPadGain);
+    reactorPadB.connect(reactorPadGain);
+    reactorPadGain.connect(this.l1ProceduralGain);
+    reactorPadA.start();
+    reactorPadB.start();
+    padLfo.start();
+    this.activeSources.push(reactorPadA, reactorPadB, padLfo);
+
+    // B1: Faint CRT static hiss + low concrete rumble + pipe airflow
     const crtNoise = ctx.createBufferSource();
     crtNoise.buffer = this.whiteNoiseBuffer;
     crtNoise.loop = true;
@@ -355,6 +547,21 @@ export class LabAudioEngine {
     crtGain.connect(this.b1ProceduralGain);
     crtNoise.start();
     this.activeSources.push(crtNoise);
+
+    const pipeAir = ctx.createBufferSource();
+    pipeAir.buffer = this.noiseBuffer;
+    pipeAir.loop = true;
+    const pipeFilter = ctx.createBiquadFilter();
+    pipeFilter.type = 'bandpass';
+    pipeFilter.frequency.setValueAtTime(95, ctx.currentTime);
+    pipeFilter.Q.setValueAtTime(1.1, ctx.currentTime);
+    const pipeGain = ctx.createGain();
+    pipeGain.gain.setValueAtTime(0.11, ctx.currentTime);
+    pipeAir.connect(pipeFilter);
+    pipeFilter.connect(pipeGain);
+    pipeGain.connect(this.b1ProceduralGain);
+    pipeAir.start();
+    this.activeSources.push(pipeAir);
 
     const b1Drone = ctx.createOscillator();
     b1Drone.type = 'sine';
@@ -385,22 +592,23 @@ export class LabAudioEngine {
     if (!this.ctx || !this.b1Gain) return;
     const ctx = this.ctx;
     const now = ctx.currentTime;
-    const startFreq = 920 + Math.random() * 480;
+    const startFreq = 860 + Math.random() * 560;
+    const decaySec = 0.095 + Math.random() * 0.06;
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(startFreq * 2.15, now + 0.085);
+    osc.frequency.exponentialRampToValueAtTime(startFreq * (1.95 + Math.random() * 0.35), now + decaySec * 0.72);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.085, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+    gain.gain.linearRampToValueAtTime(0.07 + Math.random() * 0.03, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + decaySec);
 
     osc.connect(gain);
     gain.connect(this.b1Gain);
     osc.start(now);
-    osc.stop(now + 0.14);
+    osc.stop(now + decaySec + 0.025);
   }
 
   private applyFloorMix(floor: FloorId): void {

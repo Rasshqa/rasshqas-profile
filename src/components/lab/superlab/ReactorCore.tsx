@@ -7,7 +7,7 @@ export interface ReactorCoreProps {
   hologramCutoutUrl?: string;
 }
 
-const DEFAULT_HOLOGRAM_URL = '/images/lanyard-front-1.png';
+const DEFAULT_HOLOGRAM_URL = '/images/lanyard-front-2.png';
 
 const HOLOGRAM_VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;

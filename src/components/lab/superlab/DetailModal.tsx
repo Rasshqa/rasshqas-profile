@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { LuCode, LuExternalLink, LuX } from 'react-icons/lu';
 import type { PortfolioItemRecord } from '../../../data/portfolio';
 import { usePreferences } from '../../../lib/preferences';
 
@@ -135,20 +136,7 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
             aria-label={isId ? 'Tutup detail (Esc)' : 'Close detail (Esc)'}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#192429] text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] hover:text-[#7DD3FC]"
           >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <LuX size={18} aria-hidden="true" />
           </button>
         </div>
 
@@ -208,22 +196,16 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
                     rel="noreferrer noopener"
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0284C7] px-5 text-sm font-semibold text-[#F4FAFD] transition-colors hover:bg-[#0369A1]"
                   >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                      <polyline points="15 3 21 3 21 9" />
-                      <line x1="10" y1="14" x2="21" y2="3" />
-                    </svg>
-                    <span>{isId ? 'Buka Tautan' : 'Open Live'}</span>
+                    <LuExternalLink size={16} aria-hidden="true" />
+                    <span>
+                      {isCert
+                        ? isId
+                          ? 'Verifikasi Sertifikat'
+                          : 'Verify Certificate'
+                        : isId
+                          ? 'Demo Langsung'
+                          : 'Live Demo'}
+                    </span>
                   </a>
                 )}
 
@@ -234,22 +216,17 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
                     rel="noreferrer noopener"
                     className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#5B727D] bg-[#162025] px-5 text-sm font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
                   >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="16 18 22 12 16 6" />
-                      <polyline points="8 6 2 12 8 18" />
-                    </svg>
-                    <span>{isId ? 'Kode Sumber' : 'Source Code'}</span>
+                    <LuCode size={16} aria-hidden="true" />
+                    <span>{isId ? 'Repo GitHub' : 'GitHub Repo'}</span>
                   </a>
+                )}
+
+                {!isCert && item.repoUrl && !item.liveUrl && (
+                  <span className="text-xs text-[#9FB1B8]">
+                    {isId
+                      ? 'Demo langsung belum tersedia.'
+                      : 'Live demo not published yet.'}
+                  </span>
                 )}
               </div>
             )}

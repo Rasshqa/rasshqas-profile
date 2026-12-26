@@ -1,5 +1,19 @@
 import { create } from 'zustand';
-import type { FloorId, ItemFilter, StationId, TransitionPhase } from './constants';
+import {
+  STATION_VIEWPOINTS,
+  type FloorId,
+  type ItemFilter,
+  type StationId,
+  type TransitionPhase,
+  type Vec2XZ,
+} from './constants';
+
+export interface CameraGlideTarget {
+  position: Vec2XZ;
+  yaw: number;
+  pitch: number;
+  openStation?: StationId;
+}
 
 export interface LabState {
   floor: FloorId;
@@ -10,6 +24,9 @@ export interface LabState {
   audioUnlocked: boolean;
   nearbyStation: StationId | null;
   activeStation: StationId | null;
+  visitedStations: StationId[];
+  glideTarget: CameraGlideTarget | null;
+  hoveredLabel: string | null;
   spiralFilter: ItemFilter;
   spiralPage: number;
   spiralAngle: number;
@@ -22,6 +39,10 @@ export interface LabActions {
   startElevatorTransition: (target: FloorId) => void;
   advanceTransition: () => void;
   setNearbyStation: (station: StationId | null) => void;
+  markStationVisited: (station: StationId) => void;
+  startGlideToStation: (station: StationId, openOnArrive?: boolean) => void;
+  clearGlideTarget: () => void;
+  setHoveredLabel: (label: string | null) => void;
   setSpiralFilter: (filter: ItemFilter) => void;
   setSpiralPage: (page: number) => void;
   setSpiralAngle: (angle: number) => void;
@@ -43,6 +64,9 @@ const INITIAL_STATE: LabState = {
   audioUnlocked: false,
   nearbyStation: null,
   activeStation: null,
+  visitedStations: [],
+  glideTarget: null,
+  hoveredLabel: null,
   spiralFilter: 'ALL',
   spiralPage: 1,
   spiralAngle: 0,
@@ -55,8 +79,14 @@ export const useLabStore = create<LabStore>((set) => ({
   enterStation: (station) =>
     set((state) => {
       if (state.transition !== 'idle') return state;
+      const visited = state.visitedStations.includes(station)
+        ? state.visitedStations
+        : [...state.visitedStations, station];
       return {
         activeStation: station,
+        visitedStations: visited,
+        glideTarget: null,
+        hoveredLabel: null,
         pointerLocked: false,
       };
     }),
@@ -72,11 +102,18 @@ export const useLabStore = create<LabStore>((set) => ({
       if (state.transition !== 'idle' || target === state.floor) {
         return state;
       }
+      const elevId: StationId = state.floor === 'L1' ? 'elevator_l1' : 'elevator_b1';
+      const visited = state.visitedStations.includes(elevId)
+        ? state.visitedStations
+        : [...state.visitedStations, elevId];
       return {
         transition: 'closing',
         targetFloor: target,
         activeStation: null,
         selectedItemId: null,
+        visitedStations: visited,
+        glideTarget: null,
+        hoveredLabel: null,
         pointerLocked: false,
       };
     }),
@@ -111,6 +148,36 @@ export const useLabStore = create<LabStore>((set) => ({
 
   setNearbyStation: (station) =>
     set((state) => (state.nearbyStation === station ? state : { nearbyStation: station })),
+
+  markStationVisited: (station) =>
+    set((state) =>
+      state.visitedStations.includes(station)
+        ? state
+        : { visitedStations: [...state.visitedStations, station] },
+    ),
+
+  startGlideToStation: (station, openOnArrive = true) =>
+    set((state) => {
+      if (state.transition !== 'idle') return state;
+      const vp = STATION_VIEWPOINTS[station];
+      if (!vp) return state;
+      return {
+        activeStation: null,
+        selectedItemId: null,
+        glideTarget: {
+          position: { x: vp.position.x, z: vp.position.z },
+          yaw: vp.yaw,
+          pitch: vp.pitch ?? 0,
+          openStation: openOnArrive ? station : undefined,
+        },
+      };
+    }),
+
+  clearGlideTarget: () =>
+    set((state) => (state.glideTarget === null ? state : { glideTarget: null })),
+
+  setHoveredLabel: (label) =>
+    set((state) => (state.hoveredLabel === label ? state : { hoveredLabel: label })),
 
   setSpiralFilter: (filter) =>
     set({

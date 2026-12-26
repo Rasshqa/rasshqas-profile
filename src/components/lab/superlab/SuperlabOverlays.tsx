@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  LuChevronLeft,
+  LuChevronRight,
+  LuGraduationCap,
+  LuMessageSquare,
+  LuMic,
+  LuStar,
+  LuX,
+} from 'react-icons/lu';
 import type {
   BookWork,
   PortfolioItemRecord,
@@ -8,8 +17,10 @@ import type {
 import { STATIONS_BY_ID, type ItemFilter, type StationId } from '../../../lib/lab/constants';
 import { useLabStore } from '../../../lib/lab/store';
 import { usePreferences } from '../../../lib/preferences';
+import { TechSkillIcon } from '../../../lib/tech-icons';
 import type { LabWorldData } from '../LabExperience';
 import DetailModal from './DetailModal';
+import { getSpiralAngleStep } from './PosterTexture';
 import { getFeaturedProjects, useSpiralDataStore } from './spiralData';
 
 export interface SuperlabOverlaysProps {
@@ -24,8 +35,6 @@ const L1_OVERLAY_STATIONS = new Set<StationId>([
   'desk',
   'terminal',
 ]);
-
-const ROTATE_STEP = Math.PI / 6;
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const selector = [
@@ -88,32 +97,13 @@ function getCategoryAccent(categoryEn: string): { border: string; badge: string;
 function RecordCategoryIcon({ category }: { category: TrackRecordItem['category'] }) {
   switch (category) {
     case 'leadership':
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 2 15 8l6 1-4.5 4.2L18 20l-6-3.2L6 20l1.5-6.8L3 9l6-1 3-6Z" />
-        </svg>
-      );
+      return <LuStar size={16} aria-hidden="true" />;
     case 'debate':
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
-      );
+      return <LuMessageSquare size={16} aria-hidden="true" />;
     case 'speaking':
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-        </svg>
-      );
+      return <LuMic size={16} aria-hidden="true" />;
     default:
-      return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-          <path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5" />
-        </svg>
-      );
+      return <LuGraduationCap size={16} aria-hidden="true" />;
   }
 }
 
@@ -201,20 +191,7 @@ function StationModalShell({
             aria-label={isId ? 'Tutup (Esc)' : 'Close (Esc)'}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-[#445861] bg-[#192429] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] hover:text-[#7DD3FC]"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <LuX size={16} aria-hidden="true" />
             <span className="hidden sm:inline">{isId ? 'Tutup' : 'Close'}</span>
           </button>
         </div>
@@ -246,9 +223,19 @@ function ReactorFocusHud({
   const totalPages = useSpiralDataStore((s) => s.totalPages);
   const loading = useSpiralDataStore((s) => s.loading);
   const error = useSpiralDataStore((s) => s.error);
+  const focusedIndex = useSpiralDataStore((s) => s.focusedIndex);
+  const focusTheta = useSpiralDataStore((s) => s.focusTheta);
+  const setFocusedIndex = useSpiralDataStore((s) => s.setFocusedIndex);
   const fetchBatch = useSpiralDataStore((s) => s.fetchBatch);
 
   const dragStateRef = useRef<{ active: boolean; lastX: number }>({ active: false, lastX: 0 });
+  const step = items.length > 0 ? getSpiralAngleStep(items.length) : Math.PI / 6;
+  const focusedItem = items[focusedIndex] ?? items[0] ?? null;
+
+  const focusCardAtIndex = (index: number) => {
+    setFocusedIndex(index);
+    setSpiralAngle(focusTheta - index * step);
+  };
 
   const filters: Array<{ value: ItemFilter; label: string }> = [
     { value: 'ALL', label: isId ? 'Semua' : 'All' },
@@ -280,7 +267,10 @@ function ReactorFocusHud({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSpiralFilter(filter.value)}
+                onClick={() => {
+                  setSpiralFilter(filter.value);
+                  setSpiralAngle(useSpiralDataStore.getState().focusTheta);
+                }}
                 className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold tracking-wide transition-colors sm:text-sm ${
                   active
                     ? 'bg-[#0284C7] text-[#F4FAFD]'
@@ -339,20 +329,75 @@ function ReactorFocusHud({
         </div>
       )}
 
-      {/* Bottom slim dock: rotation scrubber, pagination, and keyboard/touch quick-pick strip */}
-      <div className="pointer-events-auto mx-auto flex w-full max-w-4xl flex-col gap-2 rounded-2xl border border-[#445861] bg-[#0B1012]/90 p-3 shadow-[0_18px_48px_rgba(0,0,0,0.55)] backdrop-blur-xs">
+      {/* Bottom slim dock: active project bar, rotation controls, pagination, and quick-pick strip */}
+      <div className="pointer-events-auto mx-auto flex w-full max-w-4xl flex-col gap-2.5 rounded-2xl border border-[#445861] bg-[#0B1012]/92 p-3 shadow-[0_18px_48px_rgba(0,0,0,0.58)] backdrop-blur-xs">
+        {focusedItem && (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2B3A42] pb-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${
+                    focusedItem.type === 'CERTIFICATE' ? 'bg-[#EAB308]' : 'bg-[#38BDF8]'
+                  }`}
+                />
+                <span className="font-industrial truncate text-base font-bold text-[#EEF3F5]">
+                  {isId ? focusedItem.titleId : focusedItem.titleEn}
+                </span>
+              </div>
+              <p className="truncate pl-4 text-xs text-[#9FC5D4]">
+                {isId ? focusedItem.roleId : focusedItem.roleEn}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {focusedItem.liveUrl && (
+                <a
+                  href={focusedItem.liveUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0284C7] px-4 text-xs font-semibold text-[#F4FAFD] transition-colors hover:bg-[#0369A1]"
+                >
+                  {focusedItem.type === 'CERTIFICATE'
+                    ? isId
+                      ? 'Verifikasi'
+                      : 'Verify'
+                    : isId
+                      ? 'Demo'
+                      : 'Live Demo'}
+                </a>
+              )}
+              {focusedItem.repoUrl && (
+                <a
+                  href={focusedItem.repoUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#5B727D] bg-[#162025] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
+                >
+                  {isId ? 'Repo' : 'GitHub Repo'}
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => setSelectedItemId(focusedItem.id)}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#38BDF8]/70 bg-[#0F2631] px-4 text-xs font-semibold text-[#BAE6FD] transition-colors hover:bg-[#163645]"
+              >
+                {isId ? 'Lihat Detail' : 'Inspect Details'}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Rotate controls + drag handle */}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setSpiralAngle(spiralAngle - ROTATE_STEP)}
-              aria-label={isId ? 'Putar kiri' : 'Rotate left'}
+              onClick={() => setSpiralAngle(spiralAngle + step)}
+              aria-label={isId ? 'Kartu sebelumnya' : 'Previous card'}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
+              <LuChevronLeft size={16} aria-hidden="true" />
             </button>
 
             <div
@@ -385,13 +430,11 @@ function ReactorFocusHud({
 
             <button
               type="button"
-              onClick={() => setSpiralAngle(spiralAngle + ROTATE_STEP)}
-              aria-label={isId ? 'Putar kanan' : 'Rotate right'}
+              onClick={() => setSpiralAngle(spiralAngle - step)}
+              aria-label={isId ? 'Kartu berikutnya' : 'Next card'}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
+              <LuChevronRight size={16} aria-hidden="true" />
             </button>
           </div>
 
@@ -400,7 +443,10 @@ function ReactorFocusHud({
             <button
               type="button"
               disabled={spiralPage <= 1 || loading}
-              onClick={() => setSpiralPage(spiralPage - 1)}
+              onClick={() => {
+                setSpiralPage(spiralPage - 1);
+                setSpiralAngle(useSpiralDataStore.getState().focusTheta);
+              }}
               className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] px-3.5 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isId ? 'Sebelumnya' : 'Prev'}
@@ -411,7 +457,10 @@ function ReactorFocusHud({
             <button
               type="button"
               disabled={spiralPage >= totalPages || loading}
-              onClick={() => setSpiralPage(spiralPage + 1)}
+              onClick={() => {
+                setSpiralPage(spiralPage + 1);
+                setSpiralAngle(useSpiralDataStore.getState().focusTheta);
+              }}
               className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] px-3.5 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isId ? 'Berikutnya' : 'Next'}
@@ -419,18 +468,30 @@ function ReactorFocusHud({
           </div>
         </div>
 
-        {/* Accessible quick-pick card strip (click any item directly or via 3D spiral) */}
+        {/* Accessible quick-pick card strip (first click centers card, clicking active opens details) */}
         {items.length > 0 && (
           <div className="flex gap-2 overflow-x-auto pb-0.5">
-            {items.map((item) => {
+            {items.map((item, idx) => {
               const title = isId ? item.titleId : item.titleEn;
               const isCert = item.type === 'CERTIFICATE';
+              const isFocused = idx === focusedIndex;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setSelectedItemId(item.id)}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-[#3B4E57] bg-[#131C20] px-3.5 text-xs font-medium text-[#E4ECF0] transition-colors hover:border-[#7DD3FC] hover:text-[#7DD3FC]"
+                  aria-pressed={isFocused}
+                  onClick={() => {
+                    if (isFocused) {
+                      setSelectedItemId(item.id);
+                    } else {
+                      focusCardAtIndex(idx);
+                    }
+                  }}
+                  className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                    isFocused
+                      ? 'border-[#38BDF8] bg-[#122630] text-[#F2F7F9]'
+                      : 'border-[#3B4E57] bg-[#131C20] text-[#E4ECF0] hover:border-[#7DD3FC] hover:text-[#7DD3FC]'
+                  }`}
                 >
                   <span
                     aria-hidden="true"
@@ -474,19 +535,23 @@ function PeriodicBoardContent({ skills }: { skills: UnifiedSkillRecord[] }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               <div
-                className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border ${getCategoryAccent(selectedSkill.categoryEn).border} bg-[#0F1518]`}
+                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border ${getCategoryAccent(selectedSkill.categoryEn).border} bg-[#0F1518]`}
               >
-                <span className="font-mono-code text-[11px] leading-none text-[#9FB1B8] tabular-nums">
-                  {selectedSkill.atomicNumber}
-                </span>
-                <span className="font-industrial text-2xl font-bold leading-tight text-[#EEF3F5]">
-                  {selectedSkill.symbol}
-                </span>
+                <TechSkillIcon
+                  iconKey={selectedSkill.iconKey}
+                  name={selectedSkill.name}
+                  size={40}
+                />
               </div>
               <div>
-                <h3 className="font-industrial text-xl font-bold text-[#EEF3F5]">
-                  {selectedSkill.name}
-                </h3>
+                <div className="flex items-baseline gap-2">
+                  <h3 className="font-industrial text-xl font-bold text-[#EEF3F5]">
+                    {selectedSkill.name}
+                  </h3>
+                  <span className="font-mono-code text-xs text-[#9FB1B8] tabular-nums">
+                    #{selectedSkill.atomicNumber} · {selectedSkill.symbol}
+                  </span>
+                </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${getCategoryAccent(selectedSkill.categoryEn).badge}`}
@@ -548,16 +613,20 @@ function PeriodicBoardContent({ skills }: { skills: UnifiedSkillRecord[] }) {
             >
               <div className="flex w-full items-center justify-between text-[11px] text-[#9FB1B8]">
                 <span className="font-mono-code tabular-nums">{skill.atomicNumber}</span>
-                {skill.level !== null && (
+                {skill.level !== null ? (
                   <span className={`font-mono-code font-semibold tabular-nums ${accent.text}`}>
                     {skill.level}%
                   </span>
+                ) : (
+                  <span className="font-mono-code text-[#8DA2AA]">{skill.symbol}</span>
                 )}
               </div>
-              <div className="font-industrial text-2xl font-bold leading-none text-[#EEF3F5]">
-                {skill.symbol}
+              <div className="my-1.5 flex items-center justify-center">
+                <TechSkillIcon iconKey={skill.iconKey} name={skill.name} size={36} />
               </div>
-              <div className="truncate text-xs font-medium text-[#B8CAD1]">{skill.name}</div>
+              <div className="w-full truncate text-center text-xs font-medium text-[#D6E3E8]">
+                {skill.name}
+              </div>
             </button>
           );
         })}
@@ -621,6 +690,18 @@ function ExperimentDeskContent({
                     {tech}
                   </span>
                 ))}
+              </div>
+            )}
+            {(item.liveUrl || item.repoUrl) && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#2B3A42] pt-2.5 text-[11px] font-semibold">
+                {item.liveUrl && (
+                  <span className="font-mono-code text-[#7DD3FC]">
+                    {isId ? 'Demo tersedia' : 'Live demo'}
+                  </span>
+                )}
+                {item.repoUrl && (
+                  <span className="font-mono-code text-[#CBD9DE]">GitHub repo</span>
+                )}
               </div>
             )}
           </button>
@@ -794,19 +875,20 @@ export default function SuperlabOverlays({
         useLabStore.getState().selectedItemId === null &&
         !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
       ) {
+        const step = spiralItems.length > 0 ? getSpiralAngleStep(spiralItems.length) : Math.PI / 6;
         if (event.key === 'ArrowLeft') {
           event.preventDefault();
-          setSpiralAngle(useLabStore.getState().spiralAngle - ROTATE_STEP);
+          setSpiralAngle(useLabStore.getState().spiralAngle + step);
         } else if (event.key === 'ArrowRight') {
           event.preventDefault();
-          setSpiralAngle(useLabStore.getState().spiralAngle + ROTATE_STEP);
+          setSpiralAngle(useLabStore.getState().spiralAngle - step);
         }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [activeStation, isVisible, onClose, selectedItemId, setSelectedItemId, setSpiralAngle]);
+  }, [activeStation, isVisible, onClose, selectedItemId, setSelectedItemId, setSpiralAngle, spiralItems.length]);
 
   if (!isVisible && !selectedItem) return null;
 

@@ -170,9 +170,10 @@ function createLanyardFaceTexture(
   ctx.fillStyle = '#e4e2d0';
   ctx.font = 'bold 26px monospace';
   ctx.fillText(
-    `${profile.contacts.githubHandle.toUpperCase()}  |  TOEIC ${profile.toeicScore}`,
+    `${profile.contacts.githubHandle.toUpperCase()}  |  SOFTWARE ENGINEER`,
     54,
-    1020
+    1020,
+    660
   );
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -284,7 +285,7 @@ function HeroLanyardRig({
     () =>
       createLanyardFaceTexture(profile, backImg2, {
         variant: 'maroon',
-        heading: 'TYLER CUT',
+        heading: 'STUDENT',
         sublabel: 'SIDE B // ALTER MASK',
         isCutout: false,
         verticalAlign: 0.62,

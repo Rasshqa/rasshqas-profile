@@ -308,12 +308,12 @@ export default function DossierScene({
                   <div className="flex min-h-[220px] flex-col items-center justify-center border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-6 text-center">
                     <ProofDocIcon className="h-8 w-8 text-[var(--text-muted)]" />
                     <p className="font-mono-code mt-3 text-xs font-semibold text-[var(--text-primary)]">
-                      [DOKUMENTASI BELUM DIUNGGAH]
+                      {locale === 'id' ? 'Belum ada foto dokumentasi' : 'No photo attached yet'}
                     </p>
                     <p className="mt-1 text-xs text-[var(--text-muted)]">
                       {locale === 'id'
-                        ? 'Dokumentasi foto atau sertifikat dapat ditambahkan melalui Admin Studio.'
-                        : 'Certificate or event photo documentation can be attached in Admin Studio.'}
+                        ? 'Foto kegiatan atau sertifikat belum ditambahkan untuk catatan ini.'
+                        : 'An event photo or certificate scan has not been added for this entry yet.'}
                     </p>
                   </div>
                 )}

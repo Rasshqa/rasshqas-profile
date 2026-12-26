@@ -125,12 +125,13 @@ describe('pro-sync helpers for / and /cv', () => {
 
   it('loads unified seed defaults via listAllItems when DATABASE_URL is absent', async () => {
     delete process.env.DATABASE_URL;
-    const all = await listAllItems();
-    expect(all.length).toBeGreaterThanOrEqual(4);
-    expect(all.every((item) => item.type === 'PROJECT')).toBe(true);
+    const projects = await listAllItems('PROJECT');
+    expect(projects.length).toBeGreaterThanOrEqual(4);
+    expect(projects.every((item) => item.type === 'PROJECT')).toBe(true);
 
     const certs = await listAllItems('CERTIFICATE');
-    expect(certs).toEqual([]);
+    expect(certs).toHaveLength(9);
+    expect(certs.every((item) => item.type === 'CERTIFICATE' && Boolean(item.imageUrl))).toBe(true);
   });
 
   it('keeps /, /cv, and LabGateways free of zustand and /lab module imports', () => {

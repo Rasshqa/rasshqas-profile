@@ -17,7 +17,8 @@ export type StationId =
   | 'elevator_b1'
   | 'rules'
   | 'retro'
-  | 'contact';
+  | 'contact'
+  | 'arcade';
 
 export type ItemFilter = 'ALL' | 'PROJECT' | 'CERTIFICATE';
 
@@ -206,7 +207,39 @@ export const STATIONS: readonly StationDefinition[] = [
     actionHint: { en: 'Links, brief & guestbook', id: 'Tautan, brief & buku tamu' },
     collider: { kind: 'aabb', minX: -6.2, maxX: -4.1, minZ: -2.3, maxZ: 0.3 },
   },
+  {
+    id: 'arcade',
+    floor: 'B1',
+    position: { x: 4.9, z: 5.5 },
+    interactRadius: 2.3,
+    label: { en: 'Arcade Cabinet', id: 'Mesin Arkade' },
+    actionHint: { en: 'Play Soap Breaker', id: 'Main Soap Breaker' },
+    collider: { kind: 'aabb', minX: 4.3, maxX: 5.6, minZ: 4.9, maxZ: 6.2 },
+  },
 ];
+
+/**
+ * Target camera pose when clicking a station in the Discovery Checklist
+ * (Silencio Supermarket style smooth autopilot glide).
+ */
+export const STATION_VIEWPOINTS: Record<
+  StationId,
+  { position: Vec2XZ; yaw: number; pitch?: number }
+> = {
+  // L1 - Superlab
+  reactor: { position: { x: 0, z: 5.15 }, yaw: 0, pitch: 0.04 },
+  periodic: { position: { x: 0, z: -5.35 }, yaw: 0, pitch: 0.06 },
+  desk: { position: { x: 5.05, z: 0 }, yaw: -Math.PI / 2, pitch: -0.05 },
+  terminal: { position: { x: -5.05, z: 0 }, yaw: Math.PI / 2, pitch: -0.02 },
+  elevator_l1: { position: { x: -5.85, z: 5.85 }, yaw: Math.PI / 4, pitch: 0.02 },
+
+  // B1 - Basement
+  elevator_b1: { position: { x: -4.75, z: 3.35 }, yaw: Math.atan2(1.3, -1.75), pitch: 0.02 },
+  rules: { position: { x: 0, z: -3.15 }, yaw: 0, pitch: 0.05 },
+  retro: { position: { x: 2.55, z: -1.0 }, yaw: -Math.PI / 2, pitch: -0.04 },
+  contact: { position: { x: -2.65, z: -1.0 }, yaw: Math.PI / 2, pitch: -0.02 },
+  arcade: { position: { x: 2.65, z: 3.35 }, yaw: Math.atan2(-2.25, -2.15), pitch: 0.0 },
+};
 
 export const STATIONS_BY_ID: Record<StationId, StationDefinition> = STATIONS.reduce(
   (acc, station) => {

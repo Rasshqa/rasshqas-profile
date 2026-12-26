@@ -15,12 +15,10 @@ const [data, initialItemsResult, featuredProjectsResult, skills] = await Promise
 ]);
 
 const isId = Astro.locals.locale === 'id';
-const title = isId
-  ? 'Lab World | Superlab & Basement — Rashqa'
-  : 'Lab World | Superlab & Basement — Rashqa';
+const title = 'The Lab | Rashqa';
 const description = isId
-  ? 'Jelajahi dunia 3D interaktif Superlab dan Basement milik Rashqa Andrean Fitrah Sulaeman.'
-  : 'Explore the interactive 3D Superlab and Basement world by Rashqa Andrean Fitrah Sulaeman.';
+  ? 'Masuk ke ruang 3D interaktif Superlab dan Basement milik Rashqa Andrean Fitrah Sulaeman.'
+  : 'Walk through the interactive 3D Superlab and Basement by Rashqa Andrean Fitrah Sulaeman.';
 
 const labData = {
   profile: data.profile,

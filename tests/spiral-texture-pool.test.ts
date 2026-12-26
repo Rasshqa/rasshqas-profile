@@ -1,11 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   MAX_SPIRAL_TEXTURES,
+  SPIRAL_CARD_WIDTH,
+  SPIRAL_FRAME_PADDING,
   SpiralTexturePool,
   computeSpiralLayout,
   computeSpiralSlotTransform,
+  getSpiralAngleStep,
+  getSpiralRingRadius,
   type DisposableTexture,
 } from '../src/components/lab/superlab/PosterTexture';
+import { DEFAULT_BASEMENT_PROFILE, SKILLS } from '../src/data/portfolio';
+import { resolveTechIconKey } from '../src/lib/tech-icons';
 
 interface MockTexture extends DisposableTexture {
   id: string;
@@ -150,5 +156,53 @@ describe('computeSpiralSlotTransform & computeSpiralLayout', () => {
     expect(single.position[0]).toBeCloseTo(0, 5);
     expect(single.position[2]).toBeGreaterThan(1.85);
     expect(single.rotationY).toBeCloseTo(0, 5);
+  });
+
+  it('computes consistent angle steps matching computeSpiralSlotTransform', () => {
+    for (const total of [2, 4, 6, 8, 12, 16]) {
+      const step = getSpiralAngleStep(total);
+      expect(step).toBeCloseTo((Math.PI * 2) / total, 6);
+      const slot0 = computeSpiralSlotTransform(0, total, 0);
+      const slot1 = computeSpiralSlotTransform(1, total, 0);
+      expect(slot1.angle - slot0.angle).toBeCloseTo(step, 6);
+    }
+  });
+
+  it('prevents card overlap on the XZ ring for every batch size from 2 to 16', () => {
+    const minCardWidth = SPIRAL_CARD_WIDTH + SPIRAL_FRAME_PADDING;
+    expect(getSpiralRingRadius(13)).toBeGreaterThan(getSpiralRingRadius(4));
+
+    for (let n = 2; n <= MAX_SPIRAL_TEXTURES; n += 1) {
+      const layout = computeSpiralLayout(n, 0);
+      for (let i = 0; i < layout.length; i += 1) {
+        for (let j = i + 1; j < layout.length; j += 1) {
+          const distXZ = Math.hypot(
+            layout[i].position[0] - layout[j].position[0],
+            layout[i].position[2] - layout[j].position[2],
+          );
+          expect(distXZ, `overlap for n=${n}, pair (${i},${j})`).toBeGreaterThan(minCardWidth);
+        }
+      }
+    }
+  });
+});
+
+describe('Brand tech icons and Fight Club rules', () => {
+  it('maps every default skill to a dedicated brand icon key (never code fallback)', () => {
+    for (const skill of SKILLS) {
+      expect(resolveTechIconKey(skill.iconKey, skill.name), skill.name).not.toBe('code');
+    }
+  });
+
+  it('ships all 8 Fight Club rules in both EN and ID and uses the Wakil MPK hologram', () => {
+    expect(DEFAULT_BASEMENT_PROFILE.hologramCutoutUrl).toBe('/images/lanyard-front-2.png');
+    expect(DEFAULT_BASEMENT_PROFILE.rules).toHaveLength(8);
+    expect(DEFAULT_BASEMENT_PROFILE.rules[0].en).toContain('Fight Club');
+    expect(DEFAULT_BASEMENT_PROFILE.rules[1].en).toContain('DO NOT talk about Fight Club');
+    expect(DEFAULT_BASEMENT_PROFILE.rules[7].en).toContain('first night');
+    for (const rule of DEFAULT_BASEMENT_PROFILE.rules) {
+      expect(rule.en.trim().length).toBeGreaterThan(0);
+      expect(rule.id.trim().length).toBeGreaterThan(0);
+    }
   });
 });

@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   PLAYER_RADIUS,
   ROOM_BOUNDS,
+  ROOM_HEIGHT,
   STATIONS_BY_ID,
 } from '../src/lib/lab/constants';
-import { findNearbyStation, resolvePlayerMovement } from '../src/lib/lab/collision';
+import {
+  clampThirdPersonCamera,
+  findNearbyStation,
+  resolvePlayerMovement,
+} from '../src/lib/lab/collision';
 
 describe('lab collision and proximity math', () => {
   it('clamps player inside L1 20m x 20m walls accounting for player radius', () => {
@@ -95,6 +100,62 @@ describe('lab collision and proximity math', () => {
     expect(findNearbyStation('B1', { x: 0, z: -4.5 })).toBe('rules');
     expect(findNearbyStation('B1', { x: 3.3, z: -1 })).toBe('retro');
     expect(findNearbyStation('B1', { x: -3.3, z: -1 })).toBe('contact');
+    expect(findNearbyStation('B1', { x: 3.4, z: 4.5 })).toBe('arcade');
     expect(findNearbyStation('B1', { x: 0, z: 3.0 })).toBeNull();
+  });
+
+  it('blocks penetration into the B1 Arcade Cabinet collider', () => {
+    // Arcade Cabinet (B1) AABB: x[4.3, 5.6], z[4.9, 6.2]
+    const arcadeHit = resolvePlayerMovement('B1', { x: 3.5, z: 5.55 }, { x: 0.95, z: 0 });
+    expect(arcadeHit.x).toBeLessThanOrEqual(4.3 - PLAYER_RADIUS + 1e-5);
+  });
+
+  it('clamps third-person camera safely inside L1 and B1 room walls and ceiling', () => {
+    const margin = 0.35;
+    const minY = 0.55;
+
+    // Inside bounds: returned unchanged
+    const inside = clampThirdPersonCamera(
+      'L1',
+      { x: 0, y: 1.28, z: 5.0 },
+      { x: 0, y: 1.95, z: 7.5 },
+      margin,
+      minY,
+    );
+    expect(inside.x).toBeCloseTo(0, 5);
+    expect(inside.y).toBeCloseTo(1.95, 5);
+    expect(inside.z).toBeCloseTo(7.5, 5);
+
+    // Outside L1 south wall: pulled inward along spring arm
+    const southClamped = clampThirdPersonCamera(
+      'L1',
+      { x: 0, y: 1.28, z: 8.8 },
+      { x: 0, y: 2.0, z: 12.2 },
+      margin,
+      minY,
+    );
+    expect(southClamped.z).toBeCloseTo(ROOM_BOUNDS.L1.maxZ - margin, 5);
+    expect(southClamped.y).toBeGreaterThanOrEqual(minY);
+    expect(southClamped.y).toBeLessThanOrEqual(ROOM_HEIGHT.L1 - margin);
+
+    // Outside B1 west wall and above ceiling / below floor
+    const westHigh = clampThirdPersonCamera(
+      'B1',
+      { x: -5.5, y: 1.28, z: 2.0 },
+      { x: -9.5, y: 6.0, z: 2.0 },
+      margin,
+      minY,
+    );
+    expect(westHigh.x).toBeGreaterThanOrEqual(ROOM_BOUNDS.B1.minX + margin - 1e-5);
+    expect(westHigh.y).toBeLessThanOrEqual(ROOM_HEIGHT.B1 - margin + 1e-5);
+
+    const low = clampThirdPersonCamera(
+      'B1',
+      { x: 0, y: 1.28, z: 0 },
+      { x: 0, y: -1.5, z: 2.0 },
+      margin,
+      minY,
+    );
+    expect(low.y).toBeGreaterThanOrEqual(minY - 1e-5);
   });
 });

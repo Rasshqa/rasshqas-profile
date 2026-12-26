@@ -14,6 +14,7 @@ export default function ExperimentDesk({ items }: ExperimentDeskProps) {
   const { locale } = usePreferences();
   const enterStation = useLabStore((s) => s.enterStation);
   const setSelectedItemId = useLabStore((s) => s.setSelectedItemId);
+  const setHoveredLabel = useLabStore((s) => s.setHoveredLabel);
 
   const featured = useMemo(() => getFeaturedProjects(items, 4), [items]);
 
@@ -119,9 +120,11 @@ export default function ExperimentDesk({ items }: ExperimentDeskProps) {
                 frustumCulled={false}
                 onPointerOver={() => {
                   document.body.style.cursor = 'pointer';
+                  setHoveredLabel(locale === 'id' ? item.titleId : item.titleEn);
                 }}
                 onPointerOut={() => {
                   document.body.style.cursor = '';
+                  setHoveredLabel(null);
                 }}
                 onClick={(e) => {
                   e.stopPropagation();

@@ -118,7 +118,7 @@ export default function PrintableCv({ data, items, skills }: PrintableCvProps) {
                     <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                       <span className="font-semibold text-[var(--text-primary)] print:text-black">
                         {title}
-                        {role ? ` — ${role}` : ''}
+                        {role ? `, ${role}` : ''}
                       </span>
                       {issuedDate && (
                         <span className="font-mono-code tabular-nums text-xs text-[var(--text-muted)] print:text-neutral-700">

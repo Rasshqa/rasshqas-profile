@@ -95,10 +95,7 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
           >
             <span className="poster-slant">Ra</span>
           </span>
-          <span className="flex flex-col leading-none">
-            <span className="font-poster poster-slant text-lg uppercase">RASHQA</span>
-            <span className="font-mono-code text-[10px] text-[var(--text-muted)]">[LOGO]</span>
-          </span>
+          <span className="font-poster poster-slant text-lg uppercase">RASHQA</span>
         </a>
 
         <nav aria-label="Primary Navigation" className="hidden items-center gap-1 lg:flex">
@@ -159,8 +156,13 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
 
           <button
             type="button"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to Light Poster Mode' : 'Switch to Dark Noir Mode'}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = e.clientX === 0 && e.clientY === 0 ? rect.left + rect.width / 2 : e.clientX;
+              const y = e.clientX === 0 && e.clientY === 0 ? rect.top + rect.height / 2 : e.clientY;
+              toggleTheme({ x, y });
+            }}
+            aria-label={theme === 'dark' ? 'Switch to Blanc Mode' : 'Switch to Noir Mode'}
             className="tactile-lift inline-flex min-h-[44px] cursor-pointer items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
           >
             <svg
@@ -174,7 +176,7 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
               <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
               <path d="M8 1.5A6.5 6.5 0 0 1 8 14.5Z" fill="currentColor" />
             </svg>
-            <span className="hidden sm:inline">{theme === 'dark' ? 'Poster' : 'Noir'}</span>
+            <span className="hidden sm:inline">{theme === 'dark' ? 'Blanc' : 'Noir'}</span>
           </button>
 
           <button

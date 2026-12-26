@@ -32,8 +32,8 @@ export default function ServicesScene({ services }: ServicesSceneProps) {
             </h2>
             <p className="mt-3 text-sm text-[var(--text-muted)]">
               {locale === 'id'
-                ? 'Estimasi disesuaikan ruang lingkup proyek. Tanpa paket kaku.'
-                : 'Scope-based estimation. No rigid tiers.'}
+                ? 'Biaya menyesuaikan kebutuhan proyek, tanpa paket kaku.'
+                : 'Pricing depends on what you need, without fixed packages.'}
             </p>
             <a
               href="#contact"

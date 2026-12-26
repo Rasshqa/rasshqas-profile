@@ -30,14 +30,17 @@ describe('public APIs and filtering helpers', () => {
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(body.limit).toBe(16);
-    expect(body.items.length).toBe(DEFAULT_PORTFOLIO_ITEMS.length);
+    const expectedProjects = DEFAULT_PORTFOLIO_ITEMS.filter((item) => item.type === 'PROJECT');
+    const expectedCerts = DEFAULT_PORTFOLIO_ITEMS.filter((item) => item.type === 'CERTIFICATE');
+    expect(body.items.length).toBe(expectedProjects.length);
     expect(body.items.every((item: PortfolioItemRecord) => item.type === 'PROJECT')).toBe(true);
 
     const certRes = await getItems(makeContext('https://example.com/api/items?type=CERTIFICATE&limit=0'));
     const certBody = await certRes.json();
     expect(certBody.limit).toBe(1);
-    expect(certBody.total).toBe(0);
-    expect(certBody.items).toEqual([]);
+    expect(certBody.total).toBe(expectedCerts.length);
+    expect(certBody.items).toHaveLength(1);
+    expect(certBody.items[0].type).toBe('CERTIFICATE');
   });
 
   it('paginates batches cleanly with a hard 16-card cap', () => {

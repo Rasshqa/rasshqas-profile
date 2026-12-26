@@ -1,6 +1,7 @@
 import {
   PLAYER_RADIUS,
   ROOM_BOUNDS,
+  ROOM_HEIGHT,
   getStationsForFloor,
   type AabbCollider,
   type CylinderCollider,
@@ -8,6 +9,12 @@ import {
   type StationId,
   type Vec2XZ,
 } from './constants';
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
 
 function clamp(value: number, min: number, max: number): number {
   if (value < min) return min;
@@ -131,4 +138,55 @@ export function findNearbyStation(floor: FloorId, pos: Vec2XZ): StationId | null
   }
 
   return closestId;
+}
+
+/**
+ * Pure spring-arm ray clamp keeping the third-person camera safely inside
+ * the room walls, floor, and ceiling margins.
+ */
+export function clampThirdPersonCamera(
+  floor: FloorId,
+  target: Vec3,
+  desired: Vec3,
+  wallMargin = 0.35,
+  minY = 0.55,
+): Vec3 {
+  const bounds = ROOM_BOUNDS[floor];
+  const minX = bounds.minX + wallMargin;
+  const maxX = bounds.maxX - wallMargin;
+  const minZ = bounds.minZ + wallMargin;
+  const maxZ = bounds.maxZ - wallMargin;
+  const maxY = ROOM_HEIGHT[floor] - wallMargin;
+
+  const dx = desired.x - target.x;
+  const dy = desired.y - target.y;
+  const dz = desired.z - target.z;
+
+  let t = 1;
+
+  if (dx > 1e-6 && target.x + dx * t > maxX) {
+    t = Math.min(t, (maxX - target.x) / dx);
+  } else if (dx < -1e-6 && target.x + dx * t < minX) {
+    t = Math.min(t, (minX - target.x) / dx);
+  }
+
+  if (dy > 1e-6 && target.y + dy * t > maxY) {
+    t = Math.min(t, (maxY - target.y) / dy);
+  } else if (dy < -1e-6 && target.y + dy * t < minY) {
+    t = Math.min(t, (minY - target.y) / dy);
+  }
+
+  if (dz > 1e-6 && target.z + dz * t > maxZ) {
+    t = Math.min(t, (maxZ - target.z) / dz);
+  } else if (dz < -1e-6 && target.z + dz * t < minZ) {
+    t = Math.min(t, (minZ - target.z) / dz);
+  }
+
+  t = clamp(t, 0.22, 1);
+
+  return {
+    x: clamp(target.x + dx * t, minX, maxX),
+    y: clamp(target.y + dy * t, minY, maxY),
+    z: clamp(target.z + dz * t, minZ, maxZ),
+  };
 }

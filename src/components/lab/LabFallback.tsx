@@ -21,11 +21,11 @@ export default function LabFallback({ reason, onRetry }: LabFallbackProps) {
   const body =
     reason === 'context-lost'
       ? isId
-        ? 'Browser menghentikan sementara rendering 3D untuk menghemat memori atau memulihkan GPU. Anda dapat mencoba memuat ulang Lab World atau kembali ke halaman utama.'
-        : 'Your browser paused 3D rendering to recover GPU memory or resources. Retry loading the Lab World or return to the Pro Page.'
+        ? 'Browser menghentikan sementara tampilan 3D untuk memulihkan memori GPU. Coba muat ulang Lab, atau kembali ke halaman utama.'
+        : 'Your browser paused 3D rendering to free up GPU memory. Reload the Lab or head back to the main page.'
       : isId
-        ? 'Lab World memerlukan akselerasi WebGL untuk merender Superlab dan Basement 3D. Seluruh proyek, sertifikat, dan CV tetap tersedia penuh di halaman utama.'
-        : 'The Lab World requires WebGL acceleration to render the 3D Superlab and Basement. All projects, certificates, and the printable CV remain fully available on the Pro Page.';
+        ? 'Ruang 3D ini butuh WebGL. Semua proyek, sertifikat, dan CV tetap bisa dibuka dari halaman utama.'
+        : 'This 3D space needs WebGL. All projects, certificates, and the printable CV are still available on the main page.';
 
   return (
     <div

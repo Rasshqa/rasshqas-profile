@@ -8,11 +8,19 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  LuChevronRight,
+  LuPlay,
+  LuRotateCcw,
+  LuSquare,
+  LuX,
+} from 'react-icons/lu';
+import {
   DEFAULT_BASEMENT_PROFILE,
   PROFILE,
   SERVICES,
   type GuestbookRecord,
 } from '../../../data/portfolio';
+import { labAudioEngine } from '../../../lib/lab/audio';
 import { STATIONS_BY_ID, type StationId } from '../../../lib/lab/constants';
 import { usePreferences } from '../../../lib/preferences';
 import { GitHubIcon, InstagramIcon, LinkedInIcon, MailIcon } from '../../SocialIcons';
@@ -38,7 +46,272 @@ interface FeedbackState {
   message: string;
 }
 
-const B1_OVERLAY_STATIONS = new Set<StationId>(['rules', 'retro', 'contact']);
+const B1_OVERLAY_STATIONS = new Set<StationId>(['rules', 'retro', 'contact', 'arcade']);
+
+const BEST_SCORE_KEY = 'rashqa_soap_breaker_best';
+
+function SoapBreakerGame({ isId }: { isId: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [score, setScore] = useState(0);
+  const [bestScore, setBestScore] = useState(0);
+  const [status, setStatus] = useState<'playing' | 'won' | 'lost'>('playing');
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem(BEST_SCORE_KEY) || '0');
+      if (Number.isFinite(saved) && saved > 0) setBestScore(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = 520;
+    const H = 320;
+    canvas.width = W;
+    canvas.height = H;
+
+    const paddleW = 86;
+    const paddleH = 11;
+    let paddleX = (W - paddleW) / 2;
+    let ballX = W / 2;
+    let ballY = H - 48;
+    let vx = 3.2;
+    let vy = -3.4;
+    const ballR = 7;
+
+    const cols = 8;
+    const rows = 4;
+    const brickW = 54;
+    const brickH = 18;
+    const brickGap = 7;
+    const offsetLeft = (W - (cols * brickW + (cols - 1) * brickGap)) / 2;
+    const offsetTop = 36;
+    const colors = ['#ec4899', '#f472b6', '#e05a6d', '#38bdf8'];
+
+    const bricks: Array<{ x: number; y: number; alive: boolean; color: string }> = [];
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        bricks.push({
+          x: offsetLeft + c * (brickW + brickGap),
+          y: offsetTop + r * (brickH + brickGap),
+          alive: true,
+          color: colors[r % colors.length],
+        });
+      }
+    }
+
+    let localScore = 0;
+    let ended = false;
+    let rafId = 0;
+    const keys = { left: false, right: false };
+
+    const saveBest = (val: number) => {
+      setBestScore((prev) => {
+        const next = Math.max(prev, val);
+        try {
+          window.localStorage.setItem(BEST_SCORE_KEY, String(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const relX = ((e.clientX - rect.left) / rect.width) * W;
+      paddleX = Math.max(0, Math.min(W - paddleW, relX - paddleW / 2));
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    canvas.addEventListener('pointermove', onPointerMove);
+
+    const draw = () => {
+      ctx.fillStyle = '#090b0f';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle CRT scanlines
+      ctx.fillStyle = 'rgba(255,255,255,0.03)';
+      for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
+
+      // Soap bar bricks
+      for (const b of bricks) {
+        if (!b.alive) continue;
+        ctx.fillStyle = b.color;
+        ctx.fillRect(b.x, b.y, brickW, brickH);
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fillRect(b.x + 3, b.y + 3, brickW - 6, 4);
+      }
+
+      // Paddle
+      ctx.fillStyle = '#e4e2d0';
+      ctx.fillRect(paddleX, H - 24, paddleW, paddleH);
+      ctx.fillStyle = '#8a1c2b';
+      ctx.fillRect(paddleX + 18, H - 24, paddleW - 36, paddleH);
+
+      // Ball
+      ctx.beginPath();
+      ctx.arc(ballX, ballY, ballR, 0, Math.PI * 2);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fill();
+
+      if (ended) return;
+
+      if (keys.left) paddleX = Math.max(0, paddleX - 6);
+      if (keys.right) paddleX = Math.min(W - paddleW, paddleX + 6);
+
+      ballX += vx;
+      ballY += vy;
+
+      if (ballX - ballR < 0 || ballX + ballR > W) {
+        vx = -vx;
+        labAudioEngine.playArcadeBlip(290, 0.04);
+      }
+      if (ballY - ballR < 0) {
+        vy = -vy;
+        labAudioEngine.playArcadeBlip(320, 0.04);
+      }
+
+      // Paddle bounce
+      if (
+        vy > 0 &&
+        ballY + ballR >= H - 24 &&
+        ballY - ballR <= H - 10 &&
+        ballX >= paddleX - 4 &&
+        ballX <= paddleX + paddleW + 4
+      ) {
+        const hitPos = (ballX - (paddleX + paddleW / 2)) / (paddleW / 2);
+        vx = hitPos * 4.4;
+        vy = -Math.abs(vy);
+        labAudioEngine.playArcadeBlip(460, 0.05);
+      }
+
+      // Brick collision
+      let remaining = 0;
+      for (const b of bricks) {
+        if (!b.alive) continue;
+        remaining += 1;
+        if (
+          ballX + ballR > b.x &&
+          ballX - ballR < b.x + brickW &&
+          ballY + ballR > b.y &&
+          ballY - ballR < b.y + brickH
+        ) {
+          b.alive = false;
+          vy = -vy;
+          localScore += 100;
+          setScore(localScore);
+          saveBest(localScore);
+          labAudioEngine.playArcadeBlip(520 + (localScore % 320), 0.06);
+          remaining -= 1;
+          break;
+        }
+      }
+
+      if (remaining === 0) {
+        ended = true;
+        setStatus('won');
+        labAudioEngine.playArcadeBlip(880, 0.14);
+        return;
+      }
+
+      if (ballY - ballR > H) {
+        ended = true;
+        setStatus('lost');
+        labAudioEngine.playArcadeBlip(160, 0.16);
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(draw);
+    };
+
+    setScore(0);
+    setStatus('playing');
+    rafId = window.requestAnimationFrame(draw);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      canvas.removeEventListener('pointermove', onPointerMove);
+    };
+  }, [round]);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="font-mono-code flex items-center gap-4 text-xs">
+          <span className="text-[#E4E2D0]">
+            {isId ? 'SKOR' : 'SCORE'}: <strong className="text-[#F4A1AE] tabular-nums">{score}</strong>
+          </span>
+          <span className="text-[#A4ACA9]">
+            {isId ? 'TERBAIK' : 'BEST'}: <strong className="text-[#7DD3FC] tabular-nums">{bestScore}</strong>
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setRound((r) => r + 1)}
+          className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#EC4899]"
+        >
+          <LuRotateCcw size={14} aria-hidden="true" />
+          <span>{isId ? 'Ulang' : 'Restart'}</span>
+        </button>
+      </div>
+
+      <div className="relative overflow-hidden rounded-[12px] border border-[#EC4899]/50 bg-[#090b0f]">
+        <canvas
+          ref={canvasRef}
+          className="block w-full touch-none select-none"
+          aria-label="Soap Breaker arcade game"
+        />
+        {status !== 'playing' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#050606]/78 p-4 text-center">
+            <p className="font-industrial text-2xl font-bold text-[#F5F3E6]">
+              {status === 'won'
+                ? isId
+                  ? 'Semua Sabun Bersih!'
+                  : 'All Soap Cleared!'
+                : isId
+                  ? 'Permainan Berakhir'
+                  : 'Game Over'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRound((r) => r + 1)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#DB2777] px-5 text-xs font-bold uppercase text-white hover:bg-[#BE185D]"
+            >
+              <LuRotateCcw size={14} aria-hidden="true" />
+              <span>{isId ? 'Main Lagi' : 'Play Again'}</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      <p className="font-mono-code text-center text-[11px] text-[#A4ACA9]">
+        {isId
+          ? 'Gerakkan mouse/jari atau tombol panah A/D untuk mengontrol papan.'
+          : 'Move your mouse/finger or press Arrow / A-D keys to steer the paddle.'}
+      </p>
+    </div>
+  );
+}
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const selectors = [
@@ -55,22 +328,7 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 }
 
 function CloseIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
-  );
+  return <LuX size={18} aria-hidden="true" />;
 }
 
 function formatGuestbookDate(value: string | Date, locale: 'en' | 'id'): string {
@@ -213,6 +471,9 @@ export default function BasementOverlays({
   // Contact booth tab state
   const [contactTab, setContactTab] = useState<ContactTab>('brief');
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [playingTrack, setPlayingTrack] = useState<number | null>(() =>
+    labAudioEngine.getBasementBeat(),
+  );
   const briefTabRef = useRef<HTMLButtonElement | null>(null);
   const guestbookTabRef = useRef<HTMLButtonElement | null>(null);
 
@@ -450,8 +711,8 @@ export default function BasementOverlays({
         setGbFeedback({
           type: 'fallback',
           message: isId
-            ? 'Database buku tamu belum terhubung (DATABASE_URL offline). Pesan belum dapat disimpan saat ini.'
-            : 'The guestbook database is currently offline (DATABASE_URL not configured).',
+            ? 'Buku tamu sedang offline untuk sementara, jadi pesan belum bisa disimpan.'
+            : 'The guestbook is offline right now, so new notes cannot be saved yet.',
         });
         return;
       }
@@ -506,19 +767,19 @@ export default function BasementOverlays({
         onClose={onClose}
         closeLabel={closeLabel}
       >
-        <div className="space-y-7">
-          <div className="rounded-[12px] border border-[#E4E2D0]/20 bg-[#1B1F1D] p-5">
+        <div className="space-y-5">
+          <div className="rounded-[12px] border border-[#E4E2D0]/20 bg-[#1B1F1D] p-4">
             <h3 className="font-industrial text-base font-bold tracking-wide text-[#DC7D91]">
               {isId ? 'Catatan Pribadi' : 'Personal Bio'}
             </h3>
-            <p className="mt-2.5 max-w-[65ch] text-sm leading-relaxed text-[#E4E2D0] sm:text-[15px]">
+            <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#E4E2D0]">
               {basement.bioPersonal[locale]}
             </p>
           </div>
 
           <div>
             <h3 className="font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
-              {isId ? 'Aturan Dasar' : 'House Rules'}
+              {isId ? 'Aturan Fight Club' : 'Fight Club Rules'}
             </h3>
 
             {basement.rules.length === 0 ? (
@@ -526,11 +787,11 @@ export default function BasementOverlays({
                 {isId ? 'Belum ada aturan yang ditulis.' : 'No rules posted yet.'}
               </p>
             ) : (
-              <ol className="mt-3.5 space-y-3">
+              <ol className="mt-3 space-y-2">
                 {basement.rules.map((rule, index) => (
                   <li
                     key={`${index}-${rule.en.slice(0, 12)}`}
-                    className="flex items-start gap-4 rounded-[12px] border border-[#6B787B]/35 bg-[#101312] px-4 py-3.5"
+                    className="flex items-start gap-3.5 rounded-[10px] border border-[#6B787B]/35 bg-[#101312] px-4 py-2.5"
                   >
                     <span className="font-mono-code mt-0.5 text-sm font-bold text-[#DC7D91] tabular-nums">
                       #{index + 1}
@@ -576,18 +837,7 @@ export default function BasementOverlays({
                     key={`${index}-${hobby.en.slice(0, 12)}`}
                     className="flex items-start gap-3 text-sm leading-relaxed text-[#E4E2D0]"
                   >
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="#78D6C6"
-                      strokeWidth="2"
-                      className="mt-1 shrink-0"
-                      aria-hidden="true"
-                    >
-                      <path d="M5 3l6 5-6 5" />
-                    </svg>
+                    <LuChevronRight size={14} className="mt-1 shrink-0 text-[#78D6C6]" aria-hidden="true" />
                     <span>{hobby[locale]}</span>
                   </li>
                 ))}
@@ -629,26 +879,75 @@ export default function BasementOverlays({
               </p>
             ) : (
               <ol className="mt-3 divide-y divide-[#6B787B]/25">
-                {basement.playlistTracks.map((track, index) => (
-                  <li
-                    key={`${track.title}-${track.artist}-${index}`}
-                    className="flex items-center gap-4 py-3"
-                  >
-                    <span className="font-mono-code w-7 text-xs font-semibold text-[#78D6C6] tabular-nums">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[#E4E2D0]">
-                        {track.title}
-                      </p>
-                      <p className="truncate text-xs text-[#A4ACA9]">{track.artist}</p>
-                    </div>
-                  </li>
-                ))}
+                {basement.playlistTracks.map((track, index) => {
+                  const isPlaying = playingTrack === index;
+                  return (
+                    <li
+                      key={`${track.title}-${track.artist}-${index}`}
+                      className="flex items-center gap-4 py-3"
+                    >
+                      <span className="font-mono-code w-7 text-xs font-semibold text-[#78D6C6] tabular-nums">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[#E4E2D0]">
+                          {track.title}
+                        </p>
+                        <p className="truncate text-xs text-[#A4ACA9]">{track.artist}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = isPlaying ? null : index;
+                          setPlayingTrack(next);
+                          labAudioEngine.setBasementBeat(next);
+                        }}
+                        aria-label={
+                          isPlaying
+                            ? isId
+                              ? `Hentikan ${track.title}`
+                              : `Stop ${track.title}`
+                            : isId
+                              ? `Putar ${track.title}`
+                              : `Play ${track.title}`
+                        }
+                        className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                          isPlaying
+                            ? 'border-[#78D6C6] bg-[#78D6C6]/20 text-[#8FE8D9]'
+                            : 'border-[#6B787B]/55 bg-[#181C1B] text-[#E4E2D0] hover:border-[#78D6C6]'
+                        }`}
+                      >
+                        {isPlaying ? (
+                          <LuSquare size={12} aria-hidden="true" />
+                        ) : (
+                          <LuPlay size={12} aria-hidden="true" />
+                        )}
+                        <span>{isPlaying ? (isId ? 'Stop' : 'Stop') : isId ? 'Putar' : 'Play'}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </section>
         </div>
+      </ModalShell>
+    );
+  }
+
+  // ========================
+  // ARCADE CABINET OVERLAY
+  // ========================
+  if (activeStation === 'arcade') {
+    return (
+      <ModalShell
+        title="Soap Breaker"
+        accentColor="#EC4899"
+        onClose={onClose}
+        closeLabel={closeLabel}
+        maxWidthClass="max-w-xl"
+      >
+        <SoapBreakerGame isId={isId} />
       </ModalShell>
     );
   }

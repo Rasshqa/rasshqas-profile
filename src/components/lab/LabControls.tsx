@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { LuSearch } from 'react-icons/lu';
 import { STATIONS_BY_ID, type StationId } from '../../lib/lab/constants';
 import { useLabStore } from '../../lib/lab/store';
 import { usePreferences } from '../../lib/preferences';
@@ -48,6 +49,7 @@ export default function LabControls({
   const { locale } = usePreferences();
   const isId = locale === 'id';
 
+  const floor = useLabStore((s) => s.floor);
   const activeStation = useLabStore((s) => s.activeStation);
   const nearbyStation = useLabStore((s) => s.nearbyStation);
   const transition = useLabStore((s) => s.transition);
@@ -142,6 +144,7 @@ export default function LabControls({
         if (event.code.startsWith('Arrow')) {
           event.preventDefault();
         }
+        if (state.glideTarget) state.clearGlideTarget();
         keysRef.current.add(event.code);
         syncKeyboardVector();
         return;
@@ -255,9 +258,13 @@ export default function LabControls({
       {!isTouchUI && !pointerLocked && (
         <div className="pointer-events-none fixed bottom-5 left-1/2 z-20 -translate-x-1/2">
           <p className="rounded-full border border-[#6B787B]/60 bg-[#0B0D0C]/85 px-4 py-2 text-xs font-medium tracking-wide text-[#E4E2D0]/90">
-            {isId
-              ? 'Klik kanvas untuk melihat · WASD untuk berjalan · E untuk periksa'
-              : 'Click canvas to look · WASD to walk · E to inspect'}
+            {floor === 'L1'
+              ? isId
+                ? 'Seret untuk putar kamera · WASD gerakkan Karen · Klik kartu, stasiun, atau tur'
+                : 'Drag to orbit · WASD to drive Karen · Click any card, station, or guide'
+              : isId
+                ? 'Seret untuk putar kamera · WASD gerakkan Karen · Klik objek, samsak, atau arkade'
+                : 'Drag to orbit · WASD to drive Karen · Click props, punching bag, or arcade'}
           </p>
         </div>
       )}
@@ -305,20 +312,7 @@ export default function LabControls({
               }}
               className="fixed right-6 bottom-8 z-20 inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full border border-[#E05A6D]/80 bg-[#8A1C2B] px-6 text-sm font-semibold text-[#F5F3E6] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-95"
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
+              <LuSearch size={18} aria-hidden="true" />
               <span>{isId ? 'Periksa' : 'Inspect'}</span>
             </button>
           )}

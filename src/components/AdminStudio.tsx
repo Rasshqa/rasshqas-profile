@@ -84,7 +84,7 @@ const EMPTY_BASEMENT: BasementProfilePayload = {
   hobbies: [],
   favoriteMovies: [],
   playlistTracks: [],
-  hologramCutoutUrl: '/images/lanyard-front-1.png',
+  hologramCutoutUrl: '/images/lanyard-front-2.png',
   subliminalImageUrl: null,
 };
 
@@ -220,7 +220,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     setHobbiesTextId((payload.hobbies ?? []).map((h) => h.id).join('\n'));
     setHobbiesTextEn((payload.hobbies ?? []).map((h) => h.en).join('\n'));
     setPlaylistText(
-      (payload.playlistTracks ?? []).map((t) => `${t.title} — ${t.artist}`).join('\n'),
+      (payload.playlistTracks ?? []).map((t) => `${t.title} - ${t.artist}`).join('\n'),
     );
   }, []);
 
@@ -668,8 +668,8 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                 ? 'Terhubung ke Supabase Postgres.'
                 : 'Connected to Supabase Postgres.'
               : locale === 'id'
-              ? 'DATABASE_URL belum diatur — menampilkan data default (baca saja).'
-              : 'DATABASE_URL not configured — displaying read-only seed defaults.'}
+              ? 'DATABASE_URL belum diatur. Menampilkan data default (baca saja).'
+              : 'DATABASE_URL not configured. Showing read-only seed defaults.'}
           </p>
         </div>
         <button
@@ -1455,7 +1455,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                     />
                   </div>
                   <div>
-                    <label htmlFor="basement-playlist" className={labelClass}>Playlist (Title — Artist)</label>
+                    <label htmlFor="basement-playlist" className={labelClass}>Playlist (Title - Artist)</label>
                     <textarea
                       id="basement-playlist"
                       rows={3}

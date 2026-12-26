@@ -222,11 +222,11 @@ export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSc
                   <p className="mt-1 max-w-xl text-sm text-[var(--text-muted)]">
                     {activeTab === 'CERTIFICATE'
                       ? locale === 'id'
-                        ? 'Arsip kredensial dan sertifikasi akan muncul di sini segera setelah diunggah melalui panel studio.'
-                        : 'Verified credentials and certificates will appear here once uploaded through the studio.'
+                        ? 'Sertifikat akan muncul di sini setelah saya unggah.'
+                        : 'Certificates will show up here once I upload them.'
                       : locale === 'id'
-                        ? 'Studi kasus proyek akan muncul di sini segera setelah ditambahkan.'
-                        : 'Project case studies will appear here once added.'}
+                        ? 'Daftar proyek akan muncul di sini setelah ditambahkan.'
+                        : 'Projects will show up here once added.'}
                   </p>
                 </div>
               </div>
@@ -348,7 +348,11 @@ export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSc
                             rel="noopener noreferrer"
                             className="inline-flex min-h-[44px] items-center border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-3.5 text-xs font-bold uppercase text-[var(--accent-contrast)]"
                           >
-                            Live
+                            {item.type === 'CERTIFICATE'
+                              ? locale === 'id'
+                                ? 'Verifikasi'
+                                : 'Verify'
+                              : 'Live'}
                           </a>
                         )}
                         {item.repoUrl && (
@@ -558,7 +562,13 @@ export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSc
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[44px] items-center border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-4 text-xs font-bold uppercase text-[var(--accent-contrast)]"
                   >
-                    {locale === 'id' ? 'Buka Live' : 'Live Demo'}
+                    {selectedItem.type === 'CERTIFICATE'
+                      ? locale === 'id'
+                        ? 'Verifikasi Sertifikat'
+                        : 'Verify Certificate'
+                      : locale === 'id'
+                        ? 'Buka Live'
+                        : 'Live Demo'}
                   </a>
                 )}
                 {selectedItem.repoUrl && (

@@ -86,6 +86,7 @@ function createTerminalScreenTexture(
 export default function LabTerminal({ records, books }: LabTerminalProps) {
   const { locale } = usePreferences();
   const enterStation = useLabStore((s) => s.enterStation);
+  const setHoveredLabel = useLabStore((s) => s.setHoveredLabel);
 
   const screenTexture = useMemo(
     () => createTerminalScreenTexture(records, books, locale),
@@ -148,9 +149,11 @@ export default function LabTerminal({ records, books }: LabTerminalProps) {
           frustumCulled={false}
           onPointerOver={() => {
             document.body.style.cursor = 'pointer';
+            setHoveredLabel(locale === 'id' ? 'Terminal Lab · Arsip & Buku' : 'Lab Terminal · Dossier & Books');
           }}
           onPointerOut={() => {
             document.body.style.cursor = '';
+            setHoveredLabel(null);
           }}
           onClick={(e) => {
             e.stopPropagation();

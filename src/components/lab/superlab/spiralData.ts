@@ -11,11 +11,15 @@ export interface SpiralDataState {
   activeKey: string | null;
   seeded: boolean;
   requestSeq: number;
+  focusedIndex: number;
+  focusTheta: number;
 }
 
 export interface SpiralDataActions {
   seedInitial: (items: PortfolioItemRecord[], total: number, totalPages: number) => void;
   fetchBatch: (filter: ItemFilter, page: number) => Promise<void>;
+  setFocusedIndex: (index: number) => void;
+  setFocusTheta: (theta: number) => void;
   reset: () => void;
 }
 
@@ -34,6 +38,8 @@ const INITIAL_DATA_STATE: SpiralDataState = {
   activeKey: null,
   seeded: false,
   requestSeq: 0,
+  focusedIndex: 0,
+  focusTheta: 0,
 };
 
 export const useSpiralDataStore = create<SpiralDataStore>((set, get) => ({
@@ -51,6 +57,7 @@ export const useSpiralDataStore = create<SpiralDataStore>((set, get) => ({
       error: null,
       activeKey: batchKey('ALL', 1),
       seeded: true,
+      focusedIndex: 0,
     });
   },
 
@@ -106,6 +113,7 @@ export const useSpiralDataStore = create<SpiralDataStore>((set, get) => ({
         error: null,
         activeKey: key,
         seeded: true,
+        focusedIndex: 0,
       });
     } catch (err) {
       if (get().requestSeq !== seq) return;
@@ -115,6 +123,18 @@ export const useSpiralDataStore = create<SpiralDataStore>((set, get) => ({
       });
     }
   },
+
+  setFocusedIndex: (index) =>
+    set((state) => {
+      const next = Math.max(0, Math.floor(Number.isFinite(index) ? index : 0));
+      return state.focusedIndex === next ? state : { focusedIndex: next };
+    }),
+
+  setFocusTheta: (theta) =>
+    set((state) => {
+      const next = Number.isFinite(theta) ? theta : 0;
+      return state.focusTheta === next ? state : { focusTheta: next };
+    }),
 
   reset: () => set({ ...INITIAL_DATA_STATE }),
 }));
