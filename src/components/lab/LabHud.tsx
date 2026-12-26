@@ -65,7 +65,7 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
                 <span
                   aria-hidden="true"
                   className={`h-2.5 w-2.5 rounded-full ${
-                    floor === 'L1' ? 'bg-[#38BDF8]' : 'bg-[#E05A6D]'
+                    floor === 'L1' ? 'bg-[#38BDF8]' : 'bg-[#B3192B]'
                   }`}
                 />
                 <span className="font-mono-code whitespace-nowrap">{floorMeta.badge}</span>
@@ -83,7 +83,7 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
               >
                 <LuCompass
                   size={15}
-                  className={floor === 'L1' ? 'text-[#38BDF8]' : 'text-[#E05A6D]'}
+                  className={floor === 'L1' ? 'text-[#38BDF8]' : 'text-[#B3192B]'}
                   aria-hidden="true"
                 />
                 <span className="font-mono-code tabular-nums">
@@ -109,7 +109,7 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
                   <span className="font-mono-code text-[11px] font-semibold tracking-wider uppercase text-[#A4ACA9]">
                     {isId ? 'Klik untuk meluncur' : 'Click to glide'}
                   </span>
-                  <span className="font-mono-code text-[11px] tabular-nums text-[#7DD3FC]">
+                  <span className="font-mono-code text-[11px] tabular-nums text-[#38BDF8]">
                     {visitedCount}/{floorStations.length}
                   </span>
                 </div>
@@ -129,8 +129,8 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
                               className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
                                 visited
                                   ? floor === 'L1'
-                                    ? 'border-[#38BDF8] bg-[#38BDF8]/20 text-[#7DD3FC]'
-                                    : 'border-[#E05A6D] bg-[#E05A6D]/20 text-[#F4A1AE]'
+                                    ? 'border-[#38BDF8] bg-[#38BDF8]/20 text-[#38BDF8]'
+                                    : 'border-[#B3192B] bg-[#B3192B]/25 text-[#F5F3E6]'
                                   : 'border-[#6B787B]/60 text-transparent'
                               }`}
                             >
@@ -141,7 +141,7 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
                             </span>
                           </div>
                           {isElev && (
-                            <span className="font-mono-code shrink-0 rounded bg-[#1F272B] px-1.5 py-0.5 text-[10px] text-[#E05A6D]">
+                            <span className="font-mono-code shrink-0 rounded bg-[#1F272B] px-1.5 py-0.5 text-[10px] text-[#E4E2D0]">
                               {floor === 'L1' ? 'B1' : 'L1'}
                             </span>
                           )}
@@ -198,7 +198,7 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
 
             <a
               href="/"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#E05A6D]/70 bg-[#8A1C2B]/90 px-4 text-xs font-semibold text-[#F5F3E6] transition-colors hover:bg-[#a32234]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#B3192B] bg-[#B3192B] px-4 text-xs font-semibold text-[#F5F3E6] transition-opacity hover:opacity-90"
             >
               <LuArrowLeft size={15} aria-hidden="true" />
               <span className="whitespace-nowrap">

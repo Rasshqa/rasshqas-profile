@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader';
+import ErrorRecoveryView from '../components/ErrorRecoveryView';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="500 | Server Error | Rashqa"
+  description="An unexpected error occurred while rendering this page. Follow the recovery steps to reload or reset local preferences."
+  enableSmoothScroll={false}
+>
+  <SiteHeader client:load currentPath="/error" />
+  <ErrorRecoveryView client:load mode="500" />
+</BaseLayout>

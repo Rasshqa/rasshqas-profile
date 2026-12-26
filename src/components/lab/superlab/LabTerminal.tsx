@@ -31,7 +31,7 @@ function createTerminalScreenTexture(
   ctx.fillStyle = '#38BDF8';
   ctx.fillRect(0, 48, 768, 4);
 
-  ctx.fillStyle = '#7DD3FC';
+  ctx.fillStyle = '#38BDF8';
   ctx.font = '700 22px "JetBrains Mono", monospace';
   ctx.textBaseline = 'middle';
   ctx.fillText(locale === 'id' ? 'TERMINAL LAB // ARSIP' : 'LAB TERMINAL // DOSSIER', 24, 26);
@@ -53,7 +53,7 @@ function createTerminalScreenTexture(
     const y = 160 + i * 56;
     ctx.fillStyle = '#132126';
     ctx.fillRect(24, y - 16, 720, 44);
-    ctx.fillStyle = '#EAB308';
+    ctx.fillStyle = '#38BDF8';
     ctx.fillText(rec.year, 40, y + 6);
     ctx.fillStyle = '#DCE8EC';
     const title = (locale === 'id' ? rec.title.id : rec.title.en).slice(0, 42);
@@ -62,7 +62,7 @@ function createTerminalScreenTexture(
 
   // Published book footer strip
   if (books.length > 0) {
-    ctx.fillStyle = '#7DD3FC';
+    ctx.fillStyle = '#38BDF8';
     ctx.font = '600 18px "JetBrains Mono", monospace';
     ctx.fillText(
       `${locale === 'id' ? 'BUKU' : 'BOOK'}: ${books[0].title.slice(0, 44)}`,
@@ -122,8 +122,8 @@ export default function LabTerminal({ records, books }: LabTerminalProps) {
       <mesh position={[-0.95, 1.14, 0.56]} frustumCulled={false}>
         <boxGeometry args={[0.06, 0.04, 0.06]} />
         <meshStandardMaterial
-          color="#4ADE80"
-          emissive="#22C55E"
+          color="#38BDF8"
+          emissive="#38BDF8"
           emissiveIntensity={1.8}
           toneMapped={false}
         />
@@ -131,9 +131,9 @@ export default function LabTerminal({ records, books }: LabTerminalProps) {
       <mesh position={[-0.82, 1.14, 0.56]} frustumCulled={false}>
         <boxGeometry args={[0.06, 0.04, 0.06]} />
         <meshStandardMaterial
-          color="#38BDF8"
-          emissive="#0EA5E9"
-          emissiveIntensity={1.8}
+          color="#EEF3F5"
+          emissive="#38BDF8"
+          emissiveIntensity={1.2}
           toneMapped={false}
         />
       </mesh>
@@ -182,7 +182,7 @@ export default function LabTerminal({ records, books }: LabTerminalProps) {
         </mesh>
         <mesh position={[0.17, -0.12, 0.08]} frustumCulled={false}>
           <planeGeometry args={[0.28, 0.397]} />
-          <meshStandardMaterial color="#D4A017" roughness={0.75} />
+          <meshStandardMaterial color="#38BDF8" roughness={0.75} />
         </mesh>
       </group>
     </group>

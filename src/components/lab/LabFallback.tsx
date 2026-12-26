@@ -27,14 +27,39 @@ export default function LabFallback({ reason, onRetry }: LabFallbackProps) {
         ? 'Ruang 3D ini butuh WebGL. Semua proyek, sertifikat, dan CV tetap bisa dibuka dari halaman utama.'
         : 'This 3D space needs WebGL. All projects, certificates, and the printable CV are still available on the main page.';
 
+  const steps =
+    reason === 'context-lost'
+      ? isId
+        ? [
+            'Tutup tab browser lain yang memakai 3D atau video berat untuk membebaskan memori GPU.',
+            'Tekan tombol "Muat Ulang WebGL" di bawah untuk memulai ulang ruang 3D.',
+            'Jika tetap terputus, buka halaman utama Pro untuk melihat semua proyek dan CV.',
+          ]
+        : [
+            'Close other heavy 3D or video tabs to free up GPU memory.',
+            'Click "Retry WebGL" below to reinitialize the 3D scene.',
+            'If it stays unavailable, return to the Pro Page for all projects and the CV.',
+          ]
+      : isId
+        ? [
+            'Aktifkan Hardware Acceleration di pengaturan browser (Settings -> System -> Graphics acceleration).',
+            'Muat ulang halaman atau coba browser modern seperti Chrome, Edge, atau Firefox terbaru.',
+            'Atau langsung kembali ke halaman utama Pro untuk membaca seluruh portofolio dan CV.',
+          ]
+        : [
+            'Enable Hardware Acceleration in browser settings (Settings -> System -> Graphics acceleration).',
+            'Reload this page or switch to an up-to-date Chrome, Edge, or Firefox browser.',
+            'Or head back to the Pro Page to browse all projects, certificates, and the CV.',
+          ];
+
   return (
     <div
       role="alert"
       className="flex min-h-dvh w-full flex-col items-center justify-center bg-[#0B0D0C] px-6 py-12 text-[#E4E2D0]"
     >
-      <div className="w-full max-w-lg border border-[#6B787B] bg-[#141819] p-8 shadow-[0_24px_64px_rgba(0,0,0,0.6)]">
+      <div className="closure-frame w-full max-w-lg border border-[#6B787B] bg-[#141819] p-8 shadow-[0_24px_64px_rgba(0,0,0,0.6)]">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#E05A6D]/60 bg-[#8A1C2B]/25 text-[#E05A6D]">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-[#B3192B] bg-[#B3192B] text-[#F5F3E6]">
             <svg
               width="22"
               height="22"
@@ -69,10 +94,26 @@ export default function LabFallback({ reason, onRetry }: LabFallbackProps) {
           {body}
         </p>
 
+        <div className="mt-6 border-t border-[#6B787B]/35 pt-5">
+          <h2 className="font-mono-code text-xs font-semibold tracking-wider uppercase text-[#E4E2D0]">
+            {isId ? 'Cara memperbaiki' : 'How to fix this'}
+          </h2>
+          <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-[#E4E2D0]">
+            {steps.map((step, index) => (
+              <li key={step} className="flex items-start gap-3">
+                <span className="font-mono-code mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center bg-[#B3192B] text-[11px] font-bold tabular-nums text-[#F5F3E6]">
+                  {index + 1}
+                </span>
+                <span>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <a
             href="/"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#8A1C2B] px-6 text-sm font-semibold text-[#F5F3E6] transition-colors hover:bg-[#a32234]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#B3192B] px-6 text-sm font-semibold text-[#F5F3E6] transition-opacity hover:opacity-90"
           >
             <svg
               width="16"

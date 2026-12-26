@@ -48,10 +48,10 @@ export default function ExperimentDesk({ items }: ExperimentDeskProps) {
         <boxGeometry args={[1.65, 0.1, 3.6]} />
         <meshStandardMaterial color="#4D5C64" roughness={0.38} metalness={0.74} />
       </mesh>
-      {/* Chemical Yellow safety front trim */}
+      {/* Cyan safety front trim */}
       <mesh position={[-0.84, 0.9, 0]} frustumCulled={false}>
         <boxGeometry args={[0.04, 0.08, 3.6]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.5} metalness={0.25} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.5} metalness={0.25} />
       </mesh>
       {/* Lower shelf */}
       <mesh position={[0.06, 0.34, 0]} frustumCulled={false}>
@@ -80,7 +80,7 @@ export default function ExperimentDesk({ items }: ExperimentDeskProps) {
           <cylinderGeometry args={[0.04, 0.1, 0.24, 12]} />
           <meshStandardMaterial
             color="#38BDF8"
-            emissive="#0284C7"
+            emissive="#38BDF8"
             emissiveIntensity={0.45}
             transparent
             opacity={0.72}

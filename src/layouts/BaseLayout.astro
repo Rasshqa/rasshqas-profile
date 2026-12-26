@@ -4,11 +4,13 @@ import '../styles/global.css';
 interface Props {
   title?: string;
   description?: string;
+  enableSmoothScroll?: boolean;
 }
 
 const {
   title = 'Rashqa Andrean Fitrah Sulaeman | Full Stack & Mobile Developer',
   description = 'Portfolio of Rashqa Andrean Fitrah Sulaeman, a full-stack web and Flutter mobile developer from Cianjur.',
+  enableSmoothScroll = true,
 } = Astro.props;
 
 const locale = Astro.locals.locale ?? 'en';
@@ -23,12 +25,32 @@ const locale = Astro.locals.locale ?? 'en';
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
 
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0b0d0c" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
     />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      />
+    </noscript>
 
     <script is:inline>
       (function () {
@@ -73,7 +95,10 @@ const locale = Astro.locals.locale ?? 'en';
       })();
     </script>
   </head>
-  <body class="min-h-dvh antialiased selection:bg-[var(--accent-fill)] selection:text-[var(--accent-contrast)]">
+  <body
+    data-smooth-scroll={enableSmoothScroll ? 'true' : 'false'}
+    class="min-h-dvh antialiased selection:bg-[var(--accent-fill)] selection:text-[var(--accent-contrast)]"
+  >
     <a
       href="#main-content"
       class="no-print sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-[var(--accent-fill)] focus:px-4 focus:py-2.5 focus:font-semibold focus:text-[var(--accent-contrast)]"
@@ -84,12 +109,6 @@ const locale = Astro.locals.locale ?? 'en';
     <div
       aria-hidden="true"
       class="poster-scanlines no-print pointer-events-none fixed inset-0 z-40"
-    >
-    </div>
-    <div
-      aria-hidden="true"
-      class="no-print pointer-events-none fixed inset-0 z-40 opacity-[var(--grain-opacity)]"
-      style="background-image: url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;);"
     >
     </div>
 
@@ -107,113 +126,136 @@ const locale = Astro.locals.locale ?? 'en';
       import { ScrollTrigger } from 'gsap/ScrollTrigger';
       import Lenis from 'lenis';
 
-      gsap.registerPlugin(ScrollTrigger);
+      const smoothScrollEnabled = document.body.dataset.smoothScroll !== 'false';
 
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+      if (smoothScrollEnabled) {
+        gsap.registerPlugin(ScrollTrigger);
 
-      let lenis: Lenis | null = null;
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isFinePointer = window.matchMedia('(pointer: fine)').matches;
 
-      if (!prefersReducedMotion && isFinePointer) {
-        const ring = document.getElementById('custom-cursor-ring');
-        if (ring) {
-          const moveX = gsap.quickTo(ring, 'x', { duration: 0.16, ease: 'power3.out' });
-          const moveY = gsap.quickTo(ring, 'y', { duration: 0.16, ease: 'power3.out' });
+        let lenis: Lenis | null = null;
 
-          window.addEventListener('pointermove', (e) => {
-            if (e.pointerType !== 'mouse') return;
-            ring.style.opacity = '0.85';
-            moveX(e.clientX);
-            moveY(e.clientY);
+        if (!prefersReducedMotion && isFinePointer) {
+          const ring = document.getElementById('custom-cursor-ring');
+          if (ring) {
+            const moveX = gsap.quickTo(ring, 'x', { duration: 0.16, ease: 'power3.out' });
+            const moveY = gsap.quickTo(ring, 'y', { duration: 0.16, ease: 'power3.out' });
+
+            window.addEventListener('pointermove', (e) => {
+              if (e.pointerType !== 'mouse') return;
+              ring.style.opacity = '0.85';
+              moveX(e.clientX);
+              moveY(e.clientY);
+            });
+
+            document.addEventListener('pointerover', (e) => {
+              const target = e.target as HTMLElement | null;
+              if (target?.closest('a, button, [role="button"]')) {
+                ring.style.width = '42px';
+                ring.style.height = '42px';
+              }
+            });
+
+            document.addEventListener('pointerout', (e) => {
+              const target = e.target as HTMLElement | null;
+              if (target?.closest('a, button, [role="button"]')) {
+                ring.style.width = '28px';
+                ring.style.height = '28px';
+              }
+            });
+
+            document.addEventListener('mouseleave', () => {
+              ring.style.opacity = '0';
+            });
+          }
+
+          lenis = new Lenis({
+            duration: 1.0,
+            smoothWheel: true,
           });
 
-          document.addEventListener('pointerover', (e) => {
-            const target = e.target as HTMLElement | null;
-            if (target?.closest('a, button, [role="button"]')) {
-              ring.style.width = '42px';
-              ring.style.height = '42px';
-            }
-          });
+          (window as unknown as { __rashqaLenis?: Lenis }).__rashqaLenis = lenis;
 
-          document.addEventListener('pointerout', (e) => {
-            const target = e.target as HTMLElement | null;
-            if (target?.closest('a, button, [role="button"]')) {
-              ring.style.width = '28px';
-              ring.style.height = '28px';
-            }
-          });
+          lenis.on('scroll', ScrollTrigger.update);
 
-          document.addEventListener('mouseleave', () => {
-            ring.style.opacity = '0';
+          gsap.ticker.add((time) => {
+            lenis?.raf(time * 1000);
           });
+          gsap.ticker.lagSmoothing(0);
         }
 
-        lenis = new Lenis({
-          duration: 1.0,
-          smoothWheel: true,
+        let settleDebounce: number | null = null;
+        window.addEventListener('rashqa:layout-settled', () => {
+          if (settleDebounce !== null) {
+            window.clearTimeout(settleDebounce);
+          }
+          settleDebounce = window.setTimeout(() => {
+            settleDebounce = null;
+            lenis?.resize();
+            ScrollTrigger.refresh();
+          }, 40);
         });
 
-        lenis.on('scroll', ScrollTrigger.update);
+        document.addEventListener('click', (event) => {
+          const target = event.target as HTMLElement | null;
+          const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
+          if (!anchor) return;
+          const hash = anchor.getAttribute('href');
+          if (!hash || hash === '#') return;
+          const destination = document.querySelector(hash) as HTMLElement | null;
+          if (!destination) return;
 
-        gsap.ticker.add((time) => {
-          lenis?.raf(time * 1000);
+          ScrollTrigger.refresh();
+
+          if (lenis) {
+            event.preventDefault();
+            lenis.scrollTo(destination, { offset: -76 });
+            history.pushState(null, '', hash);
+          }
         });
-        gsap.ticker.lagSmoothing(0);
-      }
 
-      document.addEventListener('click', (event) => {
-        const target = event.target as HTMLElement | null;
-        const anchor = target?.closest('a[href^="#"]') as HTMLAnchorElement | null;
-        if (!anchor) return;
-        const hash = anchor.getAttribute('href');
-        if (!hash || hash === '#') return;
-        const destination = document.querySelector(hash) as HTMLElement | null;
-        if (!destination) return;
+        if (!prefersReducedMotion) {
+          const revealNodes = gsap.utils.toArray<HTMLElement>('[data-gsap-reveal]');
+          revealNodes.forEach((node) => {
+            gsap.fromTo(
+              node,
+              { y: 20, opacity: 0 },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.65,
+                ease: 'power3.out',
+                onComplete() {
+                  gsap.set(node, { clearProps: 'transform' });
+                },
+                scrollTrigger: {
+                  trigger: node,
+                  start: 'top 88%',
+                  once: true,
+                },
+              }
+            );
+          });
 
-        if (lenis) {
-          event.preventDefault();
-          lenis.scrollTo(destination, { offset: -76 });
-          history.pushState(null, '', hash);
+          const cutRules = gsap.utils.toArray<HTMLElement>('[data-gsap-rule]');
+          cutRules.forEach((rule) => {
+            gsap.fromTo(
+              rule,
+              { scaleX: 0, transformOrigin: 'left center' },
+              {
+                scaleX: 1,
+                duration: 0.78,
+                ease: 'expo.out',
+                scrollTrigger: {
+                  trigger: rule,
+                  start: 'top 90%',
+                  once: true,
+                },
+              }
+            );
+          });
         }
-      });
-
-      if (!prefersReducedMotion) {
-        const revealNodes = gsap.utils.toArray<HTMLElement>('[data-gsap-reveal]');
-        revealNodes.forEach((node) => {
-          gsap.fromTo(
-            node,
-            { y: 20, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.65,
-              ease: 'power3.out',
-              scrollTrigger: {
-                trigger: node,
-                start: 'top 88%',
-                once: true,
-              },
-            }
-          );
-        });
-
-        const cutRules = gsap.utils.toArray<HTMLElement>('[data-gsap-rule]');
-        cutRules.forEach((rule) => {
-          gsap.fromTo(
-            rule,
-            { scaleX: 0, transformOrigin: 'left center' },
-            {
-              scaleX: 1,
-              duration: 0.78,
-              ease: 'expo.out',
-              scrollTrigger: {
-                trigger: rule,
-                start: 'top 90%',
-                once: true,
-              },
-            }
-          );
-        });
       }
     </script>
   </body>

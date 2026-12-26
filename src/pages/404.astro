@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteHeader from '../components/SiteHeader';
+import ErrorRecoveryView from '../components/ErrorRecoveryView';
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="404 | Route Not Found | Rashqa"
+  description="This page could not be found. Follow the recovery steps to return to the Pro Page, Lab World, or CV."
+  enableSmoothScroll={false}
+>
+  <SiteHeader client:load currentPath="/error" />
+  <ErrorRecoveryView client:load mode="404" />
+</BaseLayout>

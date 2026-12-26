@@ -213,11 +213,11 @@ function createElevatorSignTexture(): THREE.CanvasTexture | null {
 
   ctx.fillStyle = '#12181B';
   ctx.fillRect(0, 0, 512, 192);
-  ctx.strokeStyle = '#E05A6D';
+  ctx.strokeStyle = '#B3192B';
   ctx.lineWidth = 8;
   ctx.strokeRect(8, 8, 496, 176);
 
-  ctx.fillStyle = '#E05A6D';
+  ctx.fillStyle = '#B3192B';
   ctx.font = '700 84px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -274,10 +274,10 @@ function IndustrialElevatorFacade() {
         <boxGeometry args={[0.04, 2.52, 0.02]} />
         <meshStandardMaterial color="#0E1315" roughness={0.9} />
       </mesh>
-      {/* Chemical Yellow threshold caution bar */}
+      {/* Steel threshold bar */}
       <mesh position={[0, 0.04, 0.6]} frustumCulled={false}>
         <boxGeometry args={[1.95, 0.08, 0.14]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.5} metalness={0.25} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.5} metalness={0.25} />
       </mesh>
       {/* Side frame mullions */}
       <mesh position={[-1.02, 1.32, 0.57]} frustumCulled={false}>
@@ -307,8 +307,8 @@ function IndustrialElevatorFacade() {
       >
         <boxGeometry args={[0.1, 0.18, 0.05]} />
         <meshStandardMaterial
-          color="#E05A6D"
-          emissive="#E05A6D"
+          color="#B3192B"
+          emissive="#B3192B"
           emissiveIntensity={1.6}
           toneMapped={false}
         />
@@ -318,7 +318,7 @@ function IndustrialElevatorFacade() {
         <planeGeometry args={[1.56, 0.58]} />
         <meshBasicMaterial map={signTex ?? undefined} color="#FFFFFF" toneMapped={false} />
       </mesh>
-      <pointLight position={[0, 2.95, 1.1]} intensity={0.9} distance={5} decay={2} color="#E05A6D" />
+      <pointLight position={[0, 2.95, 1.1]} intensity={0.9} distance={5} decay={2} color="#B3192B" />
     </group>
   );
 }
@@ -707,22 +707,22 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
         <meshStandardMaterial color="#48545B" roughness={0.5} metalness={0.58} />
       </mesh>
 
-      {/* Subtle Chemical Yellow wall safety stripe */}
+      {/* Subtle cyan wall datum stripe */}
       <mesh position={[0, 1.34, -9.96]} frustumCulled={false}>
         <planeGeometry args={[20, 0.08]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.48} metalness={0.22} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.48} metalness={0.22} />
       </mesh>
       <mesh position={[0, 1.34, 9.96]} rotation={[0, Math.PI, 0]} frustumCulled={false}>
         <planeGeometry args={[20, 0.08]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.48} metalness={0.22} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.48} metalness={0.22} />
       </mesh>
       <mesh position={[-9.96, 1.34, 0]} rotation={[0, Math.PI / 2, 0]} frustumCulled={false}>
         <planeGeometry args={[20, 0.08]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.48} metalness={0.22} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.48} metalness={0.22} />
       </mesh>
       <mesh position={[9.96, 1.34, 0]} rotation={[0, -Math.PI / 2, 0]} frustumCulled={false}>
         <planeGeometry args={[20, 0.08]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.48} metalness={0.22} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.48} metalness={0.22} />
       </mesh>
 
       {/* Instanced structural I-beam wall ribs */}
@@ -737,10 +737,10 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
         <meshStandardMaterial color="#A0B0B8" roughness={0.32} metalness={0.86} />
       </instancedMesh>
 
-      {/* Instanced Chemical Yellow overhead industrial pipes */}
+      {/* Instanced cyan overhead industrial pipes */}
       <instancedMesh ref={pipesRef} args={[undefined, undefined, 8]} frustumCulled={false}>
         <cylinderGeometry args={[0.16, 0.16, 20, 14]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.42} metalness={0.36} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.42} metalness={0.36} />
       </instancedMesh>
 
       {/* Instanced pipe flanges */}
@@ -799,13 +799,13 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
       </instancedMesh>
       <instancedMesh ref={drumBandsRef} args={[undefined, undefined, 4]} frustumCulled={false}>
         <cylinderGeometry args={[0.292, 0.292, 0.16, 14]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.48} metalness={0.28} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.48} metalness={0.28} />
       </instancedMesh>
 
       {/* Lightweight cleanroom floating ionization/dust motes (1 draw call) */}
       <points ref={dustRef} geometry={dustGeom} frustumCulled={false}>
         <pointsMaterial
-          color="#CBEFFF"
+          color="#38BDF8"
           map={moteTex ?? undefined}
           size={0.085}
           transparent

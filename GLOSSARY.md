@@ -117,3 +117,29 @@ _Avoid_: Contact message, lead, ticket
 **Admin Studio**:
 The hidden, authenticated owner console where **Portfolio Item** records, **Unified Skill** entries, **Basement Profile** content, **Guestbook Entry** moderation, and **Project Inquiry** submissions are managed from one place.
 _Avoid_: Backend panel, CMS page, dashboard
+
+## Themes, Avatars & Pro Page Experience
+
+**Blanc**:
+The light parchment visual theme of the **Pro Page** using warm olive-cream paper surfaces and crimson ink.
+_Avoid_: Light mode, day theme
+
+**Noir**:
+The dark scanline visual theme of the **Pro Page** using obsidian ink surfaces and warm parchment typography.
+_Avoid_: Dark mode, night theme
+
+**Karen**:
+The playable rolling CRT-computer avatar steered by the visitor in third-person across the **Superlab** and **Basement**.
+_Avoid_: Player character, robot, first-person rig
+
+**Soap Breaker**:
+The playable retro brick-breaker arcade mini-game inside the **Basement** with a persistent high score.
+_Avoid_: Mini-game, arcade modal, breakout clone
+
+**Works Rail**:
+The pinned horizontal showcase inside the **Pro Page** where visitors scrub through **Portfolio Item** cards by scrolling, switching between projects and certificates.
+_Avoid_: Project carousel, horizontal slider
+
+**Exploration Counter**:
+The compact progress indicator inside the **Pro Page** header tracking which sections a visitor has explored and offering quick jumps to unvisited sections and the **Iron Trapdoor**.
+_Avoid_: Progress pill, scroll tracker, completion badge

@@ -9,8 +9,9 @@
   --text-muted: #a4aca9;
   --border-strong: #6b787b;
   --border-subtle: rgba(164, 172, 169, 0.22);
-  --accent: #e05a6d;
-  --accent-fill: #8a1c2b;
+  --accent: #b3192b;
+  --accent-fill: #b3192b;
+  --accent-ink: #e4e2d0;
   --accent-contrast: #f5f3e6;
   --slate-glow: rgba(92, 117, 126, 0.24);
   --scanline-color: rgba(228, 226, 208, 0.03);
@@ -26,8 +27,9 @@
   --text-muted: #3d4648;
   --border-strong: #586366;
   --border-subtle: rgba(14, 16, 15, 0.18);
-  --accent: #7a1624;
-  --accent-fill: #7a1624;
+  --accent: #b3192b;
+  --accent-fill: #b3192b;
+  --accent-ink: #b3192b;
   --accent-contrast: #f7f6ec;
   --slate-glow: rgba(92, 117, 126, 0.22);
   --scanline-color: rgba(14, 16, 15, 0.04);
@@ -40,6 +42,13 @@ html {
   color: var(--text-primary);
   font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   scroll-padding-top: 5.5rem;
+  scrollbar-color: var(--border-strong) var(--bg-primary);
+  caret-color: var(--accent);
+  overflow-anchor: none;
+}
+
+a {
+  text-underline-offset: 0.2em;
 }
 
 body {
@@ -101,6 +110,67 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+/* Law of Closure: open corner registration brackets without nested heavy boxes */
+.closure-frame {
+  --bracket-color: var(--border-strong);
+  --bracket-len: 14px;
+  --bracket-w: 2px;
+  position: relative;
+  background-image:
+    linear-gradient(var(--bracket-color), var(--bracket-color)),
+    linear-gradient(var(--bracket-color), var(--bracket-color)),
+    linear-gradient(var(--bracket-color), var(--bracket-color)),
+    linear-gradient(var(--bracket-color), var(--bracket-color)),
+    linear-gradient(var(--bracket-color), var(--bracket-color)),
+    linear-gradient(var(--bracket-color), var(--bracket-color)),
+    linear-gradient(var(--bracket-color), var(--bracket-color)),
+    linear-gradient(var(--bracket-color), var(--bracket-color));
+  background-repeat: no-repeat;
+  background-size:
+    var(--bracket-len) var(--bracket-w),
+    var(--bracket-w) var(--bracket-len),
+    var(--bracket-len) var(--bracket-w),
+    var(--bracket-w) var(--bracket-len),
+    var(--bracket-len) var(--bracket-w),
+    var(--bracket-w) var(--bracket-len),
+    var(--bracket-len) var(--bracket-w),
+    var(--bracket-w) var(--bracket-len);
+  background-position:
+    0 0, 0 0,
+    100% 0, 100% 0,
+    0 100%, 0 100%,
+    100% 100%, 100% 100%;
+}
+
+.closure-frame-accent {
+  --bracket-color: var(--accent);
+}
+
+.closure-frame-cyan {
+  --bracket-color: #38bdf8;
+}
+
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.skeleton-block {
+  background-color: var(--bg-elevated);
+  animation: skeletonPulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block {
+    animation: none;
+    opacity: 0.65;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

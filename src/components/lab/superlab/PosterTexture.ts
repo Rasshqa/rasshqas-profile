@@ -278,8 +278,8 @@ export function createProceduralPosterCanvas(
   if (!ctx) return null;
 
   const isCert = item.type === 'CERTIFICATE';
-  const accent = isCert ? '#EAB308' : '#38BDF8';
-  const accentSoft = isCert ? 'rgba(234, 179, 8, 0.16)' : 'rgba(56, 189, 248, 0.16)';
+  const accent = '#38BDF8';
+  const accentSoft = isCert ? 'rgba(15, 21, 24, 0.9)' : 'rgba(56, 189, 248, 0.16)';
   const bg = '#0C1215';
   const surface = '#141E24';
   const title = locale === 'id' ? item.titleId : item.titleEn;
@@ -317,7 +317,7 @@ export function createProceduralPosterCanvas(
   ctx.strokeStyle = accent;
   ctx.lineWidth = 1.8;
   ctx.strokeRect(48, 52, badgeWidth, 36);
-  ctx.fillStyle = accent;
+  ctx.fillStyle = isCert ? '#EEF3F5' : accent;
   ctx.textBaseline = 'middle';
   ctx.fillText(badgeText, 63, 70);
 
@@ -347,7 +347,7 @@ export function createProceduralPosterCanvas(
 
   // Role subtitle
   const roleY = titleLines.length > 1 ? 222 : 176;
-  ctx.fillStyle = '#89D3F5';
+  ctx.fillStyle = '#38BDF8';
   ctx.font = '600 22px "IBM Plex Sans", system-ui, sans-serif';
   const roleLines = wrapCanvasText(ctx, role, 672, 1);
   if (roleLines[0]) {
@@ -400,12 +400,12 @@ export function createProceduralPosterCanvas(
   if (item.liveUrl) {
     const label = locale === 'id' ? 'DEMO LANGSUNG' : 'LIVE DEMO';
     const w = Math.ceil(ctx.measureText(label).width) + 28;
-    ctx.fillStyle = 'rgba(2, 132, 199, 0.26)';
+    ctx.fillStyle = '#38BDF8';
     ctx.fillRect(pillX, 412, w, 32);
     ctx.strokeStyle = '#38BDF8';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(pillX, 412, w, 32);
-    ctx.fillStyle = '#BAE6FD';
+    ctx.fillStyle = '#081116';
     ctx.fillText(label, pillX + 14, 428);
     pillX += w + 12;
   }

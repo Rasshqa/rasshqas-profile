@@ -50,49 +50,11 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
-function getCategoryAccent(categoryEn: string): { border: string; badge: string; text: string } {
-  const key = categoryEn.toLowerCase();
-  if (key.includes('lang')) {
-    return {
-      border: 'border-[#22C55E]/50',
-      badge: 'bg-[#22C55E]/14 text-[#86EFAC]',
-      text: 'text-[#86EFAC]',
-    };
-  }
-  if (key.includes('frame') || key.includes('web') || key.includes('front')) {
-    return {
-      border: 'border-[#38BDF8]/50',
-      badge: 'bg-[#38BDF8]/14 text-[#7DD3FC]',
-      text: 'text-[#7DD3FC]',
-    };
-  }
-  if (key.includes('mobile') || key.includes('app')) {
-    return {
-      border: 'border-[#A855F7]/50',
-      badge: 'bg-[#A855F7]/14 text-[#D8B4FE]',
-      text: 'text-[#D8B4FE]',
-    };
-  }
-  if (key.includes('data') || key.includes('db') || key.includes('back')) {
-    return {
-      border: 'border-[#EAB308]/50',
-      badge: 'bg-[#EAB308]/14 text-[#FDE047]',
-      text: 'text-[#FDE047]',
-    };
-  }
-  if (key.includes('tool') || key.includes('dev') || key.includes('cloud')) {
-    return {
-      border: 'border-[#F97316]/50',
-      badge: 'bg-[#F97316]/14 text-[#FDBA74]',
-      text: 'text-[#FDBA74]',
-    };
-  }
-  return {
-    border: 'border-[#14B8A6]/50',
-    badge: 'bg-[#14B8A6]/14 text-[#5EEAD4]',
-    text: 'text-[#5EEAD4]',
-  };
-}
+const SUPERLAB_ACCENT = {
+  border: 'border-[#38BDF8]',
+  badge: 'bg-[#38BDF8] text-[#081116]',
+  text: 'text-[#38BDF8]',
+} as const;
 
 function RecordCategoryIcon({ category }: { category: TrackRecordItem['category'] }) {
   switch (category) {
@@ -178,7 +140,7 @@ function StationModalShell({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className={`flex max-h-[88dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-xl border border-[#5B727D] bg-[#0F1518] text-[#EEF3F5] shadow-[0_24px_70px_rgba(0,0,0,0.65)]`}
+        className={`closure-frame closure-frame-cyan flex max-h-[88dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-xl border border-[#445861] bg-[#0F1518] text-[#EEF3F5] shadow-[0_24px_70px_rgba(0,0,0,0.65)]`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-[#2B3A42] bg-[#131C20] px-5 py-3.5 sm:px-6">
           <h2 className="font-industrial text-xl font-bold tracking-tight text-[#EEF3F5] sm:text-2xl">
@@ -189,7 +151,7 @@ function StationModalShell({
             type="button"
             onClick={onClose}
             aria-label={isId ? 'Tutup (Esc)' : 'Close (Esc)'}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-[#445861] bg-[#192429] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] hover:text-[#7DD3FC]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-full border border-[#445861] bg-[#192429] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#38BDF8] hover:text-[#38BDF8]"
           >
             <LuX size={16} aria-hidden="true" />
             <span className="hidden sm:inline">{isId ? 'Tutup' : 'Close'}</span>
@@ -271,9 +233,9 @@ function ReactorFocusHud({
                   setSpiralFilter(filter.value);
                   setSpiralAngle(useSpiralDataStore.getState().focusTheta);
                 }}
-                className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-semibold tracking-wide transition-colors sm:text-sm ${
+                className={`inline-flex min-h-[44px] items-center justify-center rounded-full px-4 text-xs font-bold tracking-wide transition-colors sm:text-sm ${
                   active
-                    ? 'bg-[#0284C7] text-[#F4FAFD]'
+                    ? 'bg-[#38BDF8] text-[#081116]'
                     : 'border border-transparent text-[#BFD0D6] hover:border-[#445861] hover:text-[#EEF3F5]'
                 }`}
               >
@@ -286,7 +248,7 @@ function ReactorFocusHud({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#5B727D] bg-[#162025] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] sm:text-sm"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#445861] bg-[#162025] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#38BDF8] sm:text-sm"
         >
           <span>{isId ? 'Keluar Fokus (Esc)' : 'Exit Focus (Esc)'}</span>
         </button>
@@ -294,20 +256,51 @@ function ReactorFocusHud({
 
       {/* Empty / error message centered cleanly without blocking close button */}
       {!loading && error && (
-        <div className="pointer-events-auto mx-auto max-w-md rounded-xl border border-[#E05A6D]/70 bg-[#0F1518]/95 px-5 py-4 text-center text-sm text-[#EEF3F5]">
-          <p>{isId ? 'Gagal memuat daftar karya.' : 'Could not load items.'}</p>
-          <button
-            type="button"
-            onClick={() => void fetchBatch(spiralFilter, spiralPage)}
-            className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#8A1C2B] px-4 text-xs font-semibold text-[#F5F3E6] hover:bg-[#a32234]"
-          >
-            {isId ? 'Coba lagi' : 'Retry'}
-          </button>
+        <div
+          role="alert"
+          className="closure-frame closure-frame-cyan pointer-events-auto mx-auto max-w-md rounded-xl border border-[#38BDF8]/70 bg-[#0F1518]/95 px-5 py-4 text-left text-sm text-[#EEF3F5]"
+        >
+          <p className="font-industrial text-base font-bold text-[#EEF3F5]">
+            {isId ? 'Gagal memuat daftar karya.' : 'Could not load items.'}
+          </p>
+          <ol className="mt-2.5 list-decimal space-y-1 pl-5 text-xs leading-relaxed text-[#C7D6DC]">
+            <li>
+              {isId
+                ? 'Periksa koneksi internet Anda lalu tekan "Coba lagi".'
+                : 'Check your network connection and click "Retry".'}
+            </li>
+            <li>
+              {isId
+                ? 'Jika masih gagal, beralih ke filter "Semua" atau buka halaman Pro.'
+                : 'If it keeps failing, reset the filter to "All" or browse on the Pro Page.'}
+            </li>
+          </ol>
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void fetchBatch(spiralFilter, spiralPage)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#38BDF8] px-4 text-xs font-bold text-[#081116] hover:opacity-90"
+            >
+              {isId ? 'Coba lagi' : 'Retry'}
+            </button>
+            {spiralFilter !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSpiralFilter('ALL');
+                  setSpiralAngle(useSpiralDataStore.getState().focusTheta);
+                }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-[#445861] bg-[#162025] px-4 text-xs font-semibold text-[#EEF3F5] hover:border-[#38BDF8]"
+              >
+                {isId ? 'Reset ke Semua' : 'Reset to All'}
+              </button>
+            )}
+          </div>
         </div>
       )}
 
       {!loading && !error && total === 0 && (
-        <div className="pointer-events-auto mx-auto max-w-md rounded-xl border border-[#445861] bg-[#0F1518]/92 px-6 py-5 text-center shadow-[0_18px_48px_rgba(0,0,0,0.55)]">
+        <div className="closure-frame closure-frame-cyan pointer-events-auto mx-auto max-w-md rounded-xl border border-[#445861] bg-[#0F1518]/92 px-6 py-5 text-center shadow-[0_18px_48px_rgba(0,0,0,0.55)]">
           <p className="font-industrial text-lg font-bold text-[#EEF3F5]">
             {spiralFilter === 'CERTIFICATE'
               ? isId
@@ -323,14 +316,46 @@ function ReactorFocusHud({
                 ? 'Sertifikat baru akan otomatis muncul di sini setelah ditambahkan.'
                 : 'New certificates will appear in the spiral as soon as they are published.'
               : isId
-                ? 'Coba pilih filter lain untuk melihat karya lainnya.'
-                : 'Try switching filters to inspect other portfolio items.'}
+                ? 'Coba reset filter ke Semua untuk melihat karya lainnya.'
+                : 'Reset the filter to All to inspect other portfolio items.'}
           </p>
+          {spiralFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => {
+                setSpiralFilter('ALL');
+                setSpiralAngle(useSpiralDataStore.getState().focusTheta);
+              }}
+              className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#38BDF8] px-5 text-xs font-bold text-[#081116] hover:opacity-90"
+            >
+              {isId ? 'Tampilkan Semua Karya' : 'Show All Items'}
+            </button>
+          )}
         </div>
       )}
 
       {/* Bottom slim dock: active project bar, rotation controls, pagination, and quick-pick strip */}
       <div className="pointer-events-auto mx-auto flex w-full max-w-4xl flex-col gap-2.5 rounded-2xl border border-[#445861] bg-[#0B1012]/92 p-3 shadow-[0_18px_48px_rgba(0,0,0,0.58)] backdrop-blur-xs">
+        {loading ? (
+          <div role="status" aria-label={isId ? 'Memuat daftar karya' : 'Loading items'} className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#2B3A42] pb-2.5">
+              <div className="space-y-1.5">
+                <div className="skeleton-block h-4 w-48 rounded" />
+                <div className="skeleton-block h-3 w-32 rounded" />
+              </div>
+              <div className="flex gap-2">
+                <div className="skeleton-block h-11 w-24 rounded-full" />
+                <div className="skeleton-block h-11 w-28 rounded-full" />
+              </div>
+            </div>
+            <div className="flex gap-2 overflow-hidden">
+              {[0, 1, 2, 3].map((k) => (
+                <div key={k} className="skeleton-block h-11 w-36 shrink-0 rounded-full" />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
         {focusedItem && (
           <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#2B3A42] pb-2.5">
             <div className="min-w-0 flex-1">
@@ -338,14 +363,16 @@ function ReactorFocusHud({
                 <span
                   aria-hidden="true"
                   className={`h-2 w-2 shrink-0 rounded-full ${
-                    focusedItem.type === 'CERTIFICATE' ? 'bg-[#EAB308]' : 'bg-[#38BDF8]'
+                    focusedItem.type === 'CERTIFICATE'
+                      ? 'border border-[#38BDF8] bg-transparent'
+                      : 'bg-[#38BDF8]'
                   }`}
                 />
                 <span className="font-industrial truncate text-base font-bold text-[#EEF3F5]">
                   {isId ? focusedItem.titleId : focusedItem.titleEn}
                 </span>
               </div>
-              <p className="truncate pl-4 text-xs text-[#9FC5D4]">
+              <p className="truncate pl-4 text-xs text-[#9FB1B8]">
                 {isId ? focusedItem.roleId : focusedItem.roleEn}
               </p>
             </div>
@@ -356,7 +383,7 @@ function ReactorFocusHud({
                   href={focusedItem.liveUrl}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#0284C7] px-4 text-xs font-semibold text-[#F4FAFD] transition-colors hover:bg-[#0369A1]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#38BDF8] px-4 text-xs font-bold text-[#081116] transition-opacity hover:opacity-90"
                 >
                   {focusedItem.type === 'CERTIFICATE'
                     ? isId
@@ -372,7 +399,7 @@ function ReactorFocusHud({
                   href={focusedItem.repoUrl}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#5B727D] bg-[#162025] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#162025] px-4 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#38BDF8]"
                 >
                   {isId ? 'Repo' : 'GitHub Repo'}
                 </a>
@@ -380,7 +407,7 @@ function ReactorFocusHud({
               <button
                 type="button"
                 onClick={() => setSelectedItemId(focusedItem.id)}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#38BDF8]/70 bg-[#0F2631] px-4 text-xs font-semibold text-[#BAE6FD] transition-colors hover:bg-[#163645]"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#38BDF8] bg-[#131C20] px-4 text-xs font-semibold text-[#38BDF8] transition-colors hover:bg-[#192830]"
               >
                 {isId ? 'Lihat Detail' : 'Inspect Details'}
               </button>
@@ -395,7 +422,7 @@ function ReactorFocusHud({
               type="button"
               onClick={() => setSpiralAngle(spiralAngle + step)}
               aria-label={isId ? 'Kartu sebelumnya' : 'Previous card'}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] text-[#EEF3F5] transition-colors hover:border-[#38BDF8]"
             >
               <LuChevronLeft size={16} aria-hidden="true" />
             </button>
@@ -432,7 +459,7 @@ function ReactorFocusHud({
               type="button"
               onClick={() => setSpiralAngle(spiralAngle - step)}
               aria-label={isId ? 'Kartu berikutnya' : 'Next card'}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] text-[#EEF3F5] transition-colors hover:border-[#38BDF8]"
             >
               <LuChevronRight size={16} aria-hidden="true" />
             </button>
@@ -447,7 +474,7 @@ function ReactorFocusHud({
                 setSpiralPage(spiralPage - 1);
                 setSpiralAngle(useSpiralDataStore.getState().focusTheta);
               }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] px-3.5 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] px-3.5 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#38BDF8] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isId ? 'Sebelumnya' : 'Prev'}
             </button>
@@ -461,7 +488,7 @@ function ReactorFocusHud({
                 setSpiralPage(spiralPage + 1);
                 setSpiralAngle(useSpiralDataStore.getState().focusTheta);
               }}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] px-3.5 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#141D21] px-3.5 text-xs font-semibold text-[#EEF3F5] transition-colors hover:border-[#38BDF8] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isId ? 'Berikutnya' : 'Next'}
             </button>
@@ -489,19 +516,23 @@ function ReactorFocusHud({
                   }}
                   className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors ${
                     isFocused
-                      ? 'border-[#38BDF8] bg-[#122630] text-[#F2F7F9]'
-                      : 'border-[#3B4E57] bg-[#131C20] text-[#E4ECF0] hover:border-[#7DD3FC] hover:text-[#7DD3FC]'
+                      ? 'border-[#38BDF8] bg-[#131C20] text-[#EEF3F5]'
+                      : 'border-[#3B4E57] bg-[#131C20] text-[#E4ECF0] hover:border-[#38BDF8] hover:text-[#38BDF8]'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`h-2 w-2 rounded-full ${isCert ? 'bg-[#EAB308]' : 'bg-[#38BDF8]'}`}
+                    className={`h-2 w-2 rounded-full ${
+                      isCert ? 'border border-[#38BDF8] bg-transparent' : 'bg-[#38BDF8]'
+                    }`}
                   />
                   <span className="max-w-[160px] truncate">{title}</span>
                 </button>
               );
             })}
           </div>
+        )}
+          </>
         )}
       </div>
     </div>
@@ -535,7 +566,7 @@ function PeriodicBoardContent({ skills }: { skills: UnifiedSkillRecord[] }) {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               <div
-                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border ${getCategoryAccent(selectedSkill.categoryEn).border} bg-[#0F1518]`}
+                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border ${SUPERLAB_ACCENT.border} bg-[#0F1518]`}
               >
                 <TechSkillIcon
                   iconKey={selectedSkill.iconKey}
@@ -554,7 +585,7 @@ function PeriodicBoardContent({ skills }: { skills: UnifiedSkillRecord[] }) {
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${getCategoryAccent(selectedSkill.categoryEn).badge}`}
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${SUPERLAB_ACCENT.badge}`}
                   >
                     {isId ? selectedSkill.categoryId : selectedSkill.categoryEn}
                   </span>
@@ -598,7 +629,6 @@ function PeriodicBoardContent({ skills }: { skills: UnifiedSkillRecord[] }) {
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
         {skills.map((skill) => {
           const isSelected = selectedSkill?.id === skill.id;
-          const accent = getCategoryAccent(skill.categoryEn);
           return (
             <button
               key={skill.id}
@@ -607,14 +637,14 @@ function PeriodicBoardContent({ skills }: { skills: UnifiedSkillRecord[] }) {
               onClick={() => setSelectedSkillId(skill.id)}
               className={`flex min-h-[96px] flex-col justify-between rounded-lg border p-3 text-left transition-colors ${
                 isSelected
-                  ? `${accent.border} bg-[#1A282E]`
-                  : 'border-[#2D3D45] bg-[#121A1E] hover:border-[#5B727D]'
+                  ? `${SUPERLAB_ACCENT.border} bg-[#1A282E]`
+                  : 'border-[#2D3D45] bg-[#121A1E] hover:border-[#38BDF8]'
               }`}
             >
               <div className="flex w-full items-center justify-between text-[11px] text-[#9FB1B8]">
                 <span className="font-mono-code tabular-nums">{skill.atomicNumber}</span>
                 {skill.level !== null ? (
-                  <span className={`font-mono-code font-semibold tabular-nums ${accent.text}`}>
+                  <span className={`font-mono-code font-semibold tabular-nums ${SUPERLAB_ACCENT.text}`}>
                     {skill.level}%
                   </span>
                 ) : (
@@ -668,7 +698,7 @@ function ExperimentDeskContent({
             className="flex flex-col rounded-xl border border-[#34464F] bg-[#131C20] p-5 text-left transition-colors hover:border-[#38BDF8]"
           >
             <div className="flex w-full items-center justify-between gap-2">
-              <span className="font-mono-code rounded-full border border-[#38BDF8]/50 bg-[#38BDF8]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#7DD3FC]">
+              <span className="font-mono-code rounded-full bg-[#38BDF8] px-2.5 py-0.5 text-[11px] font-bold text-[#081116]">
                 {isId ? 'UNGGULAN' : 'FEATURED'}
               </span>
               {item.issuedDate && (
@@ -678,7 +708,7 @@ function ExperimentDeskContent({
               )}
             </div>
             <h3 className="font-industrial mt-3 text-lg font-bold text-[#EEF3F5]">{title}</h3>
-            <p className="mt-0.5 text-xs font-medium text-[#9FC5D4]">{role}</p>
+            <p className="mt-0.5 text-xs font-medium text-[#38BDF8]">{role}</p>
             <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#C7D6DC]">{desc}</p>
             {item.techStack.length > 0 && (
               <div className="mt-3.5 flex flex-wrap gap-1.5">
@@ -695,7 +725,7 @@ function ExperimentDeskContent({
             {(item.liveUrl || item.repoUrl) && (
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#2B3A42] pt-2.5 text-[11px] font-semibold">
                 {item.liveUrl && (
-                  <span className="font-mono-code text-[#7DD3FC]">
+                  <span className="font-mono-code text-[#38BDF8]">
                     {isId ? 'Demo tersedia' : 'Live demo'}
                   </span>
                 )}
@@ -740,7 +770,7 @@ function LabTerminalContent({
                 className="flex flex-col gap-2 rounded-xl border border-[#2F4048] bg-[#131C20] p-4 sm:flex-row sm:items-start sm:justify-between"
               >
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#445861] bg-[#182429] text-[#7DD3FC]">
+                  <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#445861] bg-[#182429] text-[#38BDF8]">
                     <RecordCategoryIcon category={rec.category} />
                   </span>
                   <div>
@@ -755,14 +785,14 @@ function LabTerminalContent({
                         href={rec.docLinkUrl}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="mt-2 inline-flex min-h-[44px] items-center text-xs font-semibold text-[#7DD3FC] underline underline-offset-4 hover:text-[#BAE6FD]"
+                        className="mt-2 inline-flex min-h-[44px] items-center text-xs font-semibold text-[#38BDF8] underline underline-offset-4 hover:opacity-85"
                       >
                         {isId ? 'Lihat dokumen' : 'View document'}
                       </a>
                     )}
                   </div>
                 </div>
-                <span className="font-mono-code shrink-0 text-xs font-semibold text-[#FDE047] tabular-nums">
+                <span className="font-mono-code shrink-0 text-xs font-semibold text-[#38BDF8] tabular-nums">
                   {rec.year}
                 </span>
               </li>
@@ -796,7 +826,7 @@ function LabTerminalContent({
                     />
                   ) : (
                     <div className="flex h-full w-full flex-col justify-between bg-[#162126] p-2.5 text-[#E4E2D0]">
-                      <span className="font-mono-code text-[10px] text-[#FDE047] tabular-nums">
+                      <span className="font-mono-code text-[10px] text-[#38BDF8] tabular-nums">
                         {book.year}
                       </span>
                       <span className="font-industrial text-xs font-bold leading-snug">
@@ -808,7 +838,7 @@ function LabTerminalContent({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <div className="font-mono-code text-xs text-[#FDE047] tabular-nums">
+                  <div className="font-mono-code text-xs text-[#38BDF8] tabular-nums">
                     {book.year} · {book.program}
                   </div>
                   <h4 className="font-industrial mt-1 text-base font-bold text-[#EEF3F5]">

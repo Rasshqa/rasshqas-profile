@@ -172,12 +172,12 @@ function createRulesWallTexture(
   }
 
   // Border frame lines
-  ctx.strokeStyle = 'rgba(217, 130, 146, 0.58)';
+  ctx.strokeStyle = 'rgba(179, 25, 43, 0.72)';
   ctx.lineWidth = 4;
   ctx.strokeRect(24, 24, 1232, 592);
 
-  // Stenciled Soap Pink accent bar
-  ctx.fillStyle = '#C96478';
+  // Stenciled crimson accent bar
+  ctx.fillStyle = '#B3192B';
   ctx.fillRect(58, 56, 14, 48);
 
   ctx.fillStyle = '#E4E2D0';
@@ -220,7 +220,7 @@ function createRulesWallTexture(
       const y = colStartY + row * 98;
       const maxTextWidth = 492;
 
-      ctx.fillStyle = '#DC7D91';
+      ctx.fillStyle = '#E4E2D0';
       ctx.font = '700 25px "JetBrains Mono", monospace';
       ctx.fillText(`#${index + 1}`, baseX, y);
 
@@ -309,9 +309,9 @@ function createCrtScreenTexture(channel = 1): THREE.CanvasTexture | null {
   if (!ctx) return null;
 
   const palettes = [
-    { bg: '#0c1f1c', fg: '#8FE8D9', tag: 'CH 01 // PIXIES', sub: 'WHERE IS MY MIND?' },
-    { bg: '#16111d', fg: '#F4A1AE', tag: 'CH 02 // B1', sub: 'PLAYBACK READY' },
-    { bg: '#1d160b', fg: '#FDE047', tag: 'CH 03 // SIGNAL', sub: 'PAPER STREET TV' },
+    { bg: '#141716', fg: '#E4E2D0', tag: 'CH 01 // PIXIES', sub: 'WHERE IS MY MIND?' },
+    { bg: '#141716', fg: '#E4E2D0', tag: 'CH 02 // B1', sub: 'PLAYBACK READY' },
+    { bg: '#141716', fg: '#E4E2D0', tag: 'CH 03 // SIGNAL', sub: 'PAPER STREET TV' },
   ];
   const p = palettes[channel % palettes.length];
 
@@ -341,8 +341,8 @@ function createCrtScreenTexture(channel = 1): THREE.CanvasTexture | null {
   ctx.fillRect(20, 92, 152, 8);
   ctx.fillRect(20, 110, 168, 8);
 
-  // Soap-pink tiny signal pip
-  ctx.fillStyle = '#DC7D91';
+  // Crimson tiny signal pip
+  ctx.fillStyle = '#B3192B';
   ctx.fillRect(20, 148, 42, 12);
   ctx.fillStyle = p.fg;
   ctx.font = '600 12px "JetBrains Mono", monospace';
@@ -361,13 +361,13 @@ function createNeonSignTexture(): THREE.CanvasTexture | null {
   canvas.height = 160;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  ctx.fillStyle = '#180d12';
+  ctx.fillStyle = '#141010';
   ctx.fillRect(0, 0, 512, 160);
-  ctx.strokeStyle = '#ec4899';
+  ctx.strokeStyle = '#B3192B';
   ctx.lineWidth = 6;
   ctx.strokeRect(12, 12, 488, 136);
-  ctx.fillStyle = '#f9a8d4';
-  ctx.shadowColor = '#ec4899';
+  ctx.fillStyle = '#F5F3E6';
+  ctx.shadowColor = '#B3192B';
   ctx.shadowBlur = 18;
   ctx.font = '700 56px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
@@ -375,7 +375,7 @@ function createNeonSignTexture(): THREE.CanvasTexture | null {
   ctx.fillText('PAPER ST. SOAP', 256, 68);
   ctx.shadowBlur = 6;
   ctx.font = '600 20px "JetBrains Mono", monospace';
-  ctx.fillStyle = '#fde68a';
+  ctx.fillStyle = '#E4E2D0';
   ctx.fillText('B1 // FIGHT CLUB BASEMENT', 256, 122);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -392,7 +392,7 @@ function createArcadeScreenTexture(): THREE.CanvasTexture | null {
   if (!ctx) return null;
   ctx.fillStyle = '#090b0f';
   ctx.fillRect(0, 0, 256, 256);
-  const colors = ['#ec4899', '#f472b6', '#e05a6d', '#38bdf8'];
+  const colors = ['#B3192B', '#E4E2D0', '#A4ACA9', '#6B787B'];
   for (let r = 0; r < 4; r += 1) {
     for (let c = 0; c < 6; c += 1) {
       if ((r + c) % 7 === 0) continue;
@@ -405,7 +405,7 @@ function createArcadeScreenTexture(): THREE.CanvasTexture | null {
   ctx.beginPath();
   ctx.arc(138, 162, 7, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#7dd3fc';
+  ctx.fillStyle = '#E4E2D0';
   ctx.font = '700 18px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
   ctx.fillText('PLAY SOAP BREAKER', 128, 244);
@@ -424,14 +424,14 @@ function createHitCounterTexture(hits: number): THREE.CanvasTexture | null {
   if (!ctx) return null;
   ctx.fillStyle = '#181a18';
   ctx.fillRect(0, 0, 256, 128);
-  ctx.strokeStyle = 'rgba(220, 125, 145, 0.7)';
+  ctx.strokeStyle = 'rgba(179, 25, 43, 0.85)';
   ctx.lineWidth = 4;
   ctx.strokeRect(6, 6, 244, 116);
   ctx.fillStyle = '#a4aca9';
   ctx.font = '600 18px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
   ctx.fillText('HEAVY BAG HITS', 128, 40);
-  ctx.fillStyle = '#f4a1ae';
+  ctx.fillStyle = '#F5F3E6';
   ctx.font = '700 50px "JetBrains Mono", monospace';
   ctx.fillText(String(hits).padStart(2, '0'), 128, 92);
   const tex = new THREE.CanvasTexture(canvas);
@@ -454,7 +454,7 @@ function createElevatorLedTexture(label: string): THREE.CanvasTexture | null {
   ctx.lineWidth = 4;
   ctx.strokeRect(4, 4, 248, 88);
 
-  ctx.fillStyle = '#5BC8E8';
+  ctx.fillStyle = '#38BDF8';
   ctx.font = '700 44px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -638,22 +638,22 @@ export default function BasementFloor({ data }: BasementFloorProps) {
         color="#78d6c6"
       />
 
-      {/* Subtle maroon indicator glow at Contact Booth */}
+      {/* Subtle crimson indicator glow at Contact Booth */}
       <pointLight
         position={[-4.55, 1.9, -1.0]}
         intensity={1.85}
         distance={6.8}
         decay={1.35}
-        color="#d4596c"
+        color="#B3192B"
       />
 
-      {/* Subtle cool return light by Industrial Elevator */}
+      {/* Subtle cool return light by Industrial Elevator (links to Superlab L1) */}
       <pointLight
         position={[-5.9, 2.35, 4.75]}
         intensity={1.1}
         distance={5.5}
         decay={1.4}
-        color="#5bc8e8"
+        color="#38BDF8"
       />
 
       {/* Concrete Floor */}
@@ -863,7 +863,7 @@ export default function BasementFloor({ data }: BasementFloorProps) {
           <meshStandardMaterial
             map={elevatorLedTex ?? undefined}
             color="#0b1012"
-            emissive="#5bc8e8"
+            emissive="#38BDF8"
             emissiveIntensity={0.85}
             emissiveMap={elevatorLedTex ?? undefined}
             roughness={0.25}
@@ -878,8 +878,8 @@ export default function BasementFloor({ data }: BasementFloorProps) {
         <mesh position={[-5.21, 1.26, 5.025]} frustumCulled={false}>
           <boxGeometry args={[0.06, 0.06, 0.03]} />
           <meshStandardMaterial
-            color="#5bc8e8"
-            emissive="#5bc8e8"
+            color="#38BDF8"
+            emissive="#38BDF8"
             emissiveIntensity={1.5}
           />
         </mesh>
@@ -933,7 +933,7 @@ export default function BasementFloor({ data }: BasementFloorProps) {
         </mesh>
         <mesh position={[1.55, 0.7, -6.31]} rotation={[0, -0.15, 0]} frustumCulled={false}>
           <boxGeometry args={[0.24, 0.08, 0.14]} />
-          <meshStandardMaterial color="#dc7d91" roughness={0.62} />
+          <meshStandardMaterial color="#B3192B" roughness={0.62} />
         </mesh>
 
         {/* Overhead work lamp strip */}
@@ -1047,7 +1047,7 @@ export default function BasementFloor({ data }: BasementFloorProps) {
             }}
           >
             <cylinderGeometry args={[0.045, 0.045, 0.04, 12]} />
-            <meshStandardMaterial color="#8a1c2b" roughness={0.55} />
+            <meshStandardMaterial color="#B3192B" roughness={0.55} />
           </mesh>
           {/* Rabbit-ear antenna rods */}
           <mesh position={[-0.18, 1.04, -0.04]} rotation={[0, 0, 0.48]} frustumCulled={false}>
@@ -1094,7 +1094,7 @@ export default function BasementFloor({ data }: BasementFloorProps) {
         {/* Small stacked VHS tape cases */}
         <mesh position={[4.68, 0.635, -0.02]} rotation={[0, 0.22, 0]} frustumCulled={false}>
           <boxGeometry args={[0.2, 0.07, 0.32]} />
-          <meshStandardMaterial color="#8a1c2b" roughness={0.75} />
+          <meshStandardMaterial color="#B3192B" roughness={0.75} />
         </mesh>
         <mesh position={[4.68, 0.705, -0.04]} rotation={[0, -0.1, 0]} frustumCulled={false}>
           <boxGeometry args={[0.2, 0.07, 0.32]} />
@@ -1145,8 +1145,8 @@ export default function BasementFloor({ data }: BasementFloorProps) {
         <mesh position={[-5.26, 2.19, -1.0]} frustumCulled={false}>
           <cylinderGeometry args={[0.1, 0.12, 0.1, 12]} />
           <meshStandardMaterial
-            color="#e05a6d"
-            emissive="#c94b5d"
+            color="#B3192B"
+            emissive="#B3192B"
             emissiveIntensity={2.0}
           />
         </mesh>
@@ -1191,8 +1191,8 @@ export default function BasementFloor({ data }: BasementFloorProps) {
           <mesh position={[0.06, 0.2, 0.17]} frustumCulled={false}>
             <sphereGeometry args={[0.022, 8, 8]} />
             <meshStandardMaterial
-              color="#e05a6d"
-              emissive="#e05a6d"
+              color="#B3192B"
+              emissive="#B3192B"
               emissiveIntensity={1.9}
             />
           </mesh>
@@ -1214,10 +1214,10 @@ export default function BasementFloor({ data }: BasementFloorProps) {
             <boxGeometry args={[0.46, 0.05, 0.2]} />
             <meshStandardMaterial color="#343836" roughness={0.7} metalness={0.35} />
           </mesh>
-          {/* Maroon spacebar accent */}
+          {/* Crimson spacebar accent */}
           <mesh position={[0, 0.1, 0.21]} frustumCulled={false}>
             <boxGeometry args={[0.24, 0.026, 0.035]} />
-            <meshStandardMaterial color="#8a1c2b" roughness={0.55} />
+            <meshStandardMaterial color="#B3192B" roughness={0.55} />
           </mesh>
           {/* Platen roller */}
           <mesh position={[0, 0.24, -0.11]} rotation={[0, 0, Math.PI / 2]} frustumCulled={false}>
@@ -1303,7 +1303,7 @@ export default function BasementFloor({ data }: BasementFloorProps) {
         ].map(([sx, sy, sz], i) => (
           <mesh key={`soap-${i}`} position={[sx, sy, sz]} rotation={[0, (i % 3) * 0.18 - 0.15, 0]} frustumCulled={false}>
             <boxGeometry args={[0.22, 0.11, 0.14]} />
-            <meshStandardMaterial color="#e879a8" roughness={0.35} metalness={0.05} />
+            <meshStandardMaterial color="#B3192B" roughness={0.35} metalness={0.05} />
           </mesh>
         ))}
       </group>
@@ -1314,7 +1314,7 @@ export default function BasementFloor({ data }: BasementFloorProps) {
           <planeGeometry args={[2.8, 0.88]} />
           <meshBasicMaterial map={neonTex ?? undefined} toneMapped={false} />
         </mesh>
-        <pointLight position={[0, 0, -0.6]} intensity={2.2} distance={6.5} decay={1.5} color="#ec4899" />
+        <pointLight position={[0, 0, -0.6]} intensity={2.2} distance={6.5} decay={1.5} color="#B3192B" />
       </group>
 
       {/* ============================================================
@@ -1344,21 +1344,21 @@ export default function BasementFloor({ data }: BasementFloorProps) {
           <boxGeometry args={[0.92, 1.84, 0.88]} />
           <meshStandardMaterial color="#1f1b24" roughness={0.55} metalness={0.35} />
         </mesh>
-        {/* Pink side trim */}
+        {/* Crimson side trim */}
         <mesh position={[-0.47, 0.92, 0]} frustumCulled={false}>
           <boxGeometry args={[0.025, 1.84, 0.88]} />
-          <meshStandardMaterial color="#db2777" emissive="#9d174d" emissiveIntensity={0.6} />
+          <meshStandardMaterial color="#B3192B" emissive="#B3192B" emissiveIntensity={0.6} />
         </mesh>
         <mesh position={[0.47, 0.92, 0]} frustumCulled={false}>
           <boxGeometry args={[0.025, 1.84, 0.88]} />
-          <meshStandardMaterial color="#db2777" emissive="#9d174d" emissiveIntensity={0.6} />
+          <meshStandardMaterial color="#B3192B" emissive="#B3192B" emissiveIntensity={0.6} />
         </mesh>
         {/* Glowing arcade marquee header */}
         <mesh position={[0, 1.72, 0.45]} frustumCulled={false}>
           <boxGeometry args={[0.84, 0.22, 0.04]} />
           <meshStandardMaterial
-            color="#f9a8d4"
-            emissive="#ec4899"
+            color="#F5F3E6"
+            emissive="#B3192B"
             emissiveIntensity={1.65}
             toneMapped={false}
           />
@@ -1379,17 +1379,17 @@ export default function BasementFloor({ data }: BasementFloorProps) {
         </mesh>
         <mesh position={[-0.22, 1.0, 0.58]} frustumCulled={false}>
           <sphereGeometry args={[0.036, 10, 10]} />
-          <meshStandardMaterial color="#e05a6d" emissive="#8a1c2b" emissiveIntensity={0.8} />
+          <meshStandardMaterial color="#B3192B" emissive="#B3192B" emissiveIntensity={0.8} />
         </mesh>
         <mesh position={[0.16, 0.9, 0.59]} frustumCulled={false}>
           <cylinderGeometry args={[0.03, 0.03, 0.03, 10]} />
-          <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={1.2} />
+          <meshStandardMaterial color="#E4E2D0" emissive="#E4E2D0" emissiveIntensity={0.6} />
         </mesh>
         <mesh position={[0.28, 0.9, 0.56]} frustumCulled={false}>
           <cylinderGeometry args={[0.03, 0.03, 0.03, 10]} />
-          <meshStandardMaterial color="#f472b6" emissive="#db2777" emissiveIntensity={1.2} />
+          <meshStandardMaterial color="#B3192B" emissive="#B3192B" emissiveIntensity={1.2} />
         </mesh>
-        <pointLight position={[0, 1.25, 0.95]} intensity={1.8} distance={5.2} decay={1.5} color="#ec4899" />
+        <pointLight position={[0, 1.25, 0.95]} intensity={1.8} distance={5.2} decay={1.5} color="#B3192B" />
       </group>
     </group>
   );

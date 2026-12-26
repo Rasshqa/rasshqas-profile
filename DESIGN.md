@@ -22,29 +22,30 @@ Reading this as: Bilingual developer studio & interactive 3D portfolio website f
   7. **Scene 07 (Project Brief):** Formulir konsultasi proyek terhubung ke Neon Postgres + halaman `/cv` siap cetak PDF.
 - **MOTION 3 (Choreographed & GPU-Conscious):**
   - **Lenis + GSAP ScrollTrigger:** Mengatur *smooth scroll* desktop dan koreografi *reveal* berbasis GPU.
-  - **React Three Fiber (WebGL):** Diterapkan khusus pada dua objek interaktif utama (3D Lanyard Badge dan 3D Mechanical Keyboard Skills) yang dimuat secara *lazy* (`client:visible`) serta menghentikan siklus render saat berada di luar layar agar baterai dan performa HP maupun laptop HRD tetap ringan.
+  - **React Three Fiber (WebGL):** Maksimal 4 instance `<Canvas>` pada `/` (3D Lanyard Badge, 3D Mechanical Keyboard Skills, rak buku 3D A5 bersama, dan 3D Iron Trapdoor) yang dimuat secara *lazy* serta menghentikan siklus render saat berada di luar layar (`IntersectionObserver`) agar baterai dan performa HP maupun laptop HRD tetap ringan.
   - **Motion (`motion/react`):** Mengatur transisi state UI pada laci menu, akordeon layanan, dan filter prestasi.
 
-## 3. Fight Club Maroon & Olive Parchment Palette (Verified WCAG AA/AAA)
-Palet diturunkan langsung dari poster referensi *Fight Club* (tinta noir, *aged olive parchment*, *cold steel slate*) ditambah sentuhan **Marun** sesuai arahan pemilik.
+## 3. Single-Hue Palette System (Verified WCAG AA/AAA)
+Seluruh situs dikunci pada **dua warna aksen eksak tanpa pergeseran hue** ditambah warna netral murni:
+- **Pro Page (Noir & Blanc) & Basement:** Satu crimson eksak **`#B3192B`**.
+- **Superlab (`/lab` L1):** Satu cyan eksak **`#38BDF8`** (teks di atas blok solid `#38BDF8` memakai `#081116`, rasio `9.8:1` -> PASS AAA).
 
-### Mode Gelap Default: "Noir Scanline & Maroon"
+### Mode Gelap Default: "Noir"
 - **Background Primary (`--bg-primary`):** `#0B0D0C` (Tinta hitam noir dingin)
 - **Surface Elevated (`--bg-surface`):** `#141819` (Panel seluloid *cold slate*)
 - **Text Primary (`--text-primary`):** `#E4E2D0` (Putih tulang *olive parchment*; rasio `14.94:1` pada `#0B0D0C`, `13.70:1` pada `#141819` -> PASS AAA)
 - **Text Secondary (`--text-muted`):** `#A4ACA9` (Kabut *cold slate*; rasio `8.40:1` pada `#0B0D0C`, `7.71:1` pada `#141819` -> PASS AAA)
 - **Interactive Border (`--border-strong`):** `#6B787B` (Baja dingin; rasio `4.27:1` pada `#0B0D0C`, `3.91:1` pada `#141819` -> PASS non-text 3:1)
-- **Maroon Fill (`--accent-fill`) & Contrast Text (`--accent-contrast`):** `#8A1C2B` (Marun pekat) dengan teks `#F5F3E6` (rasio `8.26:1` -> PASS AAA)
-- **Maroon Text Highlight (`--accent`):** `#E05A6D` (Tinta marun terang untuk label teks kecil di latar gelap; rasio `5.43:1` pada `#0B0D0C`, `4.98:1` pada `#141819` -> PASS AA)
+- **Crimson Accent & Fill (`--accent` & `--accent-fill`):** `#B3192B` dengan teks kontras `#F5F3E6` (rasio `6.15:1` -> PASS AA/AAA).
+- **Accent Text Token (`--accent-ink`):** `#E4E2D0` (teks kecil bernuansa aksen di latar gelap memakai netral terang agar kontras tetap aman).
 
-### Mode Terang: "Poster Olive Parchment & Deep Maroon"
-Mengadopsi warna kertas poster *Fight Club* siang hari dengan garis scanline halus dan tinta marun tua.
+### Mode Terang: "Blanc"
 - **Background Primary (`--bg-primary`):** `#DFDEC9` (Kertas *olive parchment* poster)
 - **Surface Elevated (`--bg-surface`):** `#D2D1BA` (Permukaan kartu arsip)
 - **Text Primary (`--text-primary`):** `#0E100F` (Tinta cetak noir; rasio `14.03:1` pada `#DFDEC9`, `12.34:1` pada `#D2D1BA` -> PASS AAA)
 - **Text Secondary (`--text-muted`):** `#3D4648` (Arang *slate* tua; rasio `7.12:1` pada `#DFDEC9`, `6.26:1` pada `#D2D1BA` -> PASS AA/AAA)
 - **Interactive Border (`--border-strong`):** `#586366` (Rasio `4.55:1` pada `#DFDEC9`, `4.00:1` pada `#D2D1BA` -> PASS non-text 3:1)
-- **Maroon Accent & Fill (`--accent` & `--accent-fill`):** `#7A1624` (Marun darah tua; rasio teks `7.84:1` pada `#DFDEC9`, `6.90:1` pada `#D2D1BA`, serta teks tombol `#F7F6EC` di atas `#7A1624` memiliki rasio `9.83:1` -> PASS AAA)
+- **Crimson Accent, Fill & Text (`--accent`, `--accent-fill`, `--accent-ink`):** `#B3192B` (rasio teks `4.98:1` pada `#DFDEC9` -> PASS AA, teks tombol `#F7F6EC` di atas `#B3192B` -> PASS AA/AAA).
 
 ## 4. Typography System
 - **Poster Display (`Anton` slanted `-10deg`):** Menyamai karakter huruf padat, berat, dan miring pada tulisan `FIGHT` di poster *Fight Club* referensi.

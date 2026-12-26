@@ -102,16 +102,16 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[#5B727D] bg-[#0F1518] text-[#EEF3F5] shadow-[0_28px_80px_rgba(0,0,0,0.72)]"
+        className="closure-frame closure-frame-cyan relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[#445861] bg-[#0F1518] text-[#EEF3F5] shadow-[0_28px_80px_rgba(0,0,0,0.72)]"
       >
         {/* Top bar */}
         <div className="flex items-center justify-between gap-4 border-b border-[#2B3A42] bg-[#131C20] px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <span
-              className={`font-mono-code inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold tracking-wider ${
+              className={`font-mono-code inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-wider ${
                 isCert
-                  ? 'border border-[#EAB308]/60 bg-[#EAB308]/14 text-[#FDE047]'
-                  : 'border border-[#38BDF8]/60 bg-[#38BDF8]/14 text-[#7DD3FC]'
+                  ? 'border border-[#38BDF8] bg-[#0F1518] text-[#38BDF8]'
+                  : 'bg-[#38BDF8] text-[#081116]'
               }`}
             >
               {isCert
@@ -134,7 +134,7 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
             type="button"
             onClick={onClose}
             aria-label={isId ? 'Tutup detail (Esc)' : 'Close detail (Esc)'}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#192429] text-[#EEF3F5] transition-colors hover:border-[#7DD3FC] hover:text-[#7DD3FC]"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#445861] bg-[#192429] text-[#EEF3F5] transition-colors hover:border-[#38BDF8] hover:text-[#38BDF8]"
           >
             <LuX size={18} aria-hidden="true" />
           </button>
@@ -156,7 +156,7 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
               <h2 className="font-industrial text-2xl font-bold tracking-tight text-[#EEF3F5] sm:text-3xl">
                 {title}
               </h2>
-              <p className="mt-1.5 text-sm font-medium text-[#9FC5D4]">{role}</p>
+              <p className="mt-1.5 text-sm font-medium text-[#38BDF8]">{role}</p>
             </div>
           )}
 
@@ -166,7 +166,7 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
                 <h2 className="font-industrial text-2xl font-bold tracking-tight text-[#EEF3F5] sm:text-3xl">
                   {title}
                 </h2>
-                <p className="mt-1 text-sm font-medium text-[#9FC5D4]">{role}</p>
+                <p className="mt-1 text-sm font-medium text-[#38BDF8]">{role}</p>
               </div>
             )}
 
@@ -194,7 +194,7 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
                     href={item.liveUrl}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#0284C7] px-5 text-sm font-semibold text-[#F4FAFD] transition-colors hover:bg-[#0369A1]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#38BDF8] px-5 text-sm font-bold text-[#081116] transition-opacity hover:opacity-90"
                   >
                     <LuExternalLink size={16} aria-hidden="true" />
                     <span>
@@ -214,7 +214,7 @@ export default function DetailModal({ item, onClose }: DetailModalProps) {
                     href={item.repoUrl}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#5B727D] bg-[#162025] px-5 text-sm font-semibold text-[#EEF3F5] transition-colors hover:border-[#7DD3FC]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#445861] bg-[#162025] px-5 text-sm font-semibold text-[#EEF3F5] transition-colors hover:border-[#38BDF8]"
                   >
                     <LuCode size={16} aria-hidden="true" />
                     <span>{isId ? 'Repo GitHub' : 'GitHub Repo'}</span>

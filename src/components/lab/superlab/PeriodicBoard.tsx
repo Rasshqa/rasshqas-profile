@@ -9,15 +9,7 @@ export interface PeriodicBoardProps {
   skills: UnifiedSkillRecord[];
 }
 
-function getCategoryAccent(categoryEn: string): string {
-  const key = categoryEn.toLowerCase();
-  if (key.includes('lang')) return '#22C55E';
-  if (key.includes('frame') || key.includes('web') || key.includes('front')) return '#38BDF8';
-  if (key.includes('mobile') || key.includes('app')) return '#A855F7';
-  if (key.includes('data') || key.includes('db') || key.includes('back')) return '#EAB308';
-  if (key.includes('tool') || key.includes('dev') || key.includes('cloud')) return '#F97316';
-  return '#14B8A6';
-}
+const SUPERLAB_CYAN = '#38BDF8';
 
 function drawPeriodicBoardCanvas(
   ctx: CanvasRenderingContext2D,
@@ -33,13 +25,13 @@ function drawPeriodicBoardCanvas(
   ctx.lineWidth = 6;
   ctx.strokeRect(20, 20, 2008, 984);
 
-  // Header bar styled like Breaking Bad elemental title
-  ctx.fillStyle = '#1B3A26';
+  // Header bar using exact Superlab cyan #38BDF8 + pure neutrals
+  ctx.fillStyle = '#0F1B21';
   ctx.fillRect(48, 48, 68, 68);
-  ctx.strokeStyle = '#4ADE80';
+  ctx.strokeStyle = SUPERLAB_CYAN;
   ctx.lineWidth = 3;
   ctx.strokeRect(48, 48, 68, 68);
-  ctx.fillStyle = '#E6FBF0';
+  ctx.fillStyle = '#EEF3F5';
   ctx.font = '700 32px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -71,7 +63,7 @@ function drawPeriodicBoardCanvas(
     const row = Math.floor(idx / cols);
     const x = areaX + col * (tileW + gap);
     const y = areaY + row * (tileH + gap);
-    const accent = getCategoryAccent(skill.categoryEn);
+    const accent = SUPERLAB_CYAN;
 
     // Tile fill
     ctx.fillStyle = '#131D22';
@@ -211,17 +203,17 @@ export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
         <meshStandardMaterial color="#37444B" roughness={0.42} metalness={0.72} />
       </mesh>
 
-      {/* Chemical Yellow accent hood bar */}
+      {/* Cyan accent hood bar */}
       <mesh position={[0, 1.56, 0.24]} frustumCulled={false}>
         <boxGeometry args={[6.5, 0.14, 0.56]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.48} metalness={0.32} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.48} metalness={0.32} />
       </mesh>
       {/* Cool light bar underneath hood */}
       <mesh position={[0, 1.48, 0.36]} frustumCulled={false}>
         <boxGeometry args={[5.9, 0.035, 0.08]} />
         <meshStandardMaterial
           color="#FFFFFF"
-          emissive="#DCFCE7"
+          emissive="#38BDF8"
           emissiveIntensity={1.6}
           toneMapped={false}
         />

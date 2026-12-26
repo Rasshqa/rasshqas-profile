@@ -14,7 +14,7 @@ if (!isAdminAuthenticated(Astro.cookies)) {
 const dbConnected = isDatabaseConfigured();
 ---
 
-<BaseLayout title="Admin Studio | Rashqa" description="Unified portfolio content management.">
+<BaseLayout title="Admin Studio | Rashqa" description="Unified portfolio content management." enableSmoothScroll={false}>
   <SiteHeader client:load currentPath="/rashqaaa" />
   <main id="main-content" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
     <AdminStudio client:load initialDbConnected={dbConnected} />

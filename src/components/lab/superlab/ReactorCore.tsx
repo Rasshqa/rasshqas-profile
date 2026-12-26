@@ -7,7 +7,7 @@ export interface ReactorCoreProps {
   hologramCutoutUrl?: string;
 }
 
-const DEFAULT_HOLOGRAM_URL = '/images/lanyard-front-2.png';
+const DEFAULT_HOLOGRAM_URL = '/images/lanyard-front-2.webp';
 
 const HOLOGRAM_VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
@@ -265,17 +265,17 @@ export default function ReactorCore({ hologramCutoutUrl }: ReactorCoreProps) {
         <cylinderGeometry args={[1.64, 1.76, 0.06, 32]} />
         <meshStandardMaterial color="#4C5B63" roughness={0.38} metalness={0.78} />
       </mesh>
-      {/* Subtle Chemical Yellow caution ring on base */}
+      {/* Subtle cyan collar ring on base */}
       <mesh position={[0, 0.06, 0]} frustumCulled={false}>
         <cylinderGeometry args={[1.87, 1.87, 0.09, 32]} />
-        <meshStandardMaterial color="#D4A017" roughness={0.5} metalness={0.25} />
+        <meshStandardMaterial color="#38BDF8" roughness={0.5} metalness={0.25} />
       </mesh>
       {/* Glowing cyan base emitter ring */}
       <mesh position={[0, 0.5, 0]} rotation={[Math.PI / 2, 0, 0]} frustumCulled={false}>
         <torusGeometry args={[1.38, 0.055, 12, 48]} />
         <meshStandardMaterial
-          color="#7DD3FC"
-          emissive="#0EA5E9"
+          color="#38BDF8"
+          emissive="#38BDF8"
           emissiveIntensity={2.2}
           toneMapped={false}
         />
@@ -289,8 +289,8 @@ export default function ReactorCore({ hologramCutoutUrl }: ReactorCoreProps) {
       <mesh position={[0, height - 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} frustumCulled={false}>
         <torusGeometry args={[1.48, 0.05, 12, 48]} />
         <meshStandardMaterial
-          color="#7DD3FC"
-          emissive="#0EA5E9"
+          color="#38BDF8"
+          emissive="#38BDF8"
           emissiveIntensity={1.9}
           toneMapped={false}
         />
@@ -312,8 +312,8 @@ export default function ReactorCore({ hologramCutoutUrl }: ReactorCoreProps) {
       <mesh position={[0, 2.55, 0]} frustumCulled={false}>
         <cylinderGeometry args={[1.56, 1.56, 4.1, 36, 1, true]} />
         <meshStandardMaterial
-          color="#BAE6FD"
-          emissive="#0284C7"
+          color="#38BDF8"
+          emissive="#38BDF8"
           emissiveIntensity={0.22}
           transparent
           opacity={0.18}
@@ -341,7 +341,7 @@ export default function ReactorCore({ hologramCutoutUrl }: ReactorCoreProps) {
         frustumCulled={false}
       >
         <torusGeometry args={[1.28, 0.018, 8, 48]} />
-        <meshBasicMaterial color="#7DD3FC" transparent opacity={0.4} depthWrite={false} />
+        <meshBasicMaterial color="#38BDF8" transparent opacity={0.4} depthWrite={false} />
       </mesh>
       <mesh
         ref={risingRing3Ref}

@@ -251,7 +251,7 @@ function createKeycapTopTexture(skill: UnifiedSkillRecord, isSelected: boolean):
   ctx.fillStyle = skill.capBg;
   ctx.fillRect(0, 0, 256, 256);
 
-  ctx.strokeStyle = isSelected ? '#e05a6d' : 'rgba(255,255,255,0.16)';
+  ctx.strokeStyle = isSelected ? '#b3192b' : 'rgba(255,255,255,0.16)';
   ctx.lineWidth = isSelected ? 10 : 5;
   ctx.strokeRect(16, 16, 224, 224);
 
@@ -341,7 +341,7 @@ function KeycapMesh({ skill, position, isSelected, isPressed, onSelect }: Keycap
     >
       <mesh position={[0, -0.16, 0]}>
         <boxGeometry args={[0.28, 0.22, 0.28]} />
-        <meshStandardMaterial color="#8a1c2b" roughness={0.4} />
+        <meshStandardMaterial color="#b3192b" roughness={0.4} />
       </mesh>
       <mesh geometry={capGeom}>
         <meshStandardMaterial color={skill.capBg} roughness={0.38} metalness={0.12} />
@@ -358,10 +358,17 @@ interface KeyboardDeckRigProps {
   skills: UnifiedSkillRecord[];
   selectedId: string;
   pressedId: string | null;
+  scrollProgressRef: React.MutableRefObject<number>;
   onSelect: (skill: UnifiedSkillRecord) => void;
 }
 
-function KeyboardDeckRig({ skills, selectedId, pressedId, onSelect }: KeyboardDeckRigProps) {
+function KeyboardDeckRig({
+  skills,
+  selectedId,
+  pressedId,
+  scrollProgressRef,
+  onSelect,
+}: KeyboardDeckRigProps) {
   const deckRef = useRef<THREE.Group | null>(null);
   const caseGeom = useMemo(() => new RoundedBoxGeometry(4.45, 0.44, 4.45, 4, 0.12), []);
 
@@ -371,8 +378,9 @@ function KeyboardDeckRig({ skills, selectedId, pressedId, onSelect }: KeyboardDe
 
   useFrame(({ pointer }) => {
     if (!deckRef.current) return;
-    const targetRotX = 0.62 - pointer.y * 0.08;
-    const targetRotY = -0.52 + pointer.x * 0.12;
+    const sp = (scrollProgressRef.current - 0.5) * 2; // -1..1
+    const targetRotX = 0.62 + sp * 0.12 - pointer.y * 0.08;
+    const targetRotY = -0.52 + sp * 0.16 + pointer.x * 0.12;
     deckRef.current.rotation.x = THREE.MathUtils.lerp(deckRef.current.rotation.x, targetRotX, 0.08);
     deckRef.current.rotation.y = THREE.MathUtils.lerp(deckRef.current.rotation.y, targetRotY, 0.08);
   });
@@ -387,7 +395,7 @@ function KeyboardDeckRig({ skills, selectedId, pressedId, onSelect }: KeyboardDe
       </mesh>
       <mesh position={[0, -0.24, 2.24]}>
         <boxGeometry args={[1.6, 0.14, 0.04]} />
-        <meshStandardMaterial color="#8a1c2b" metalness={0.5} roughness={0.3} />
+        <meshStandardMaterial color="#b3192b" metalness={0.5} roughness={0.3} />
       </mesh>
       <mesh position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[4.05, 4.05]} />
@@ -421,11 +429,22 @@ export default function StackScene({ skills }: StackSceneProps) {
   const [inView, setInView] = useState(false);
   const [mounted, setMounted] = useState(false);
   const sectionRef = useRef<HTMLElement | null>(null);
+  const scrollProgressRef = useRef(0.5);
 
   const activeSkill = skills.find((s) => s.id === selectedId) ?? skills[0];
 
   useEffect(() => {
     setMounted(true);
+    const onScroll = () => {
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const span = Math.max(1, window.innerHeight + rect.height);
+      scrollProgressRef.current = Math.min(1, Math.max(0, (window.innerHeight - rect.top) / span));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
@@ -491,11 +510,7 @@ export default function StackScene({ skills }: StackSceneProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-          <p className="font-mono-code text-xs text-[var(--text-muted)]">04 // TECH STACK</p>
-          <p className="font-mono-code text-xs text-[var(--accent)]">
-            {locale === 'id' ? 'Klik 3D atau tekan 1-4 / Q-R / A-F / Z-V' : 'Click 3D or press 1-4 / Q-R / A-F / Z-V'}
-          </p>
-          <div data-gsap-rule className="mt-1.5 h-px w-full bg-[var(--border-subtle)]" />
+          <div data-gsap-rule className="h-px w-full bg-[var(--border-subtle)]" />
         </div>
 
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
@@ -503,10 +518,13 @@ export default function StackScene({ skills }: StackSceneProps) {
             <h2 className="font-poster poster-slant text-[clamp(2.6rem,5.2vw,4.4rem)] leading-[0.9] uppercase text-[var(--text-primary)]">
               TECH STACK
             </h2>
+            <p className="font-mono-code mt-2 text-xs text-[var(--text-muted)]">
+              {locale === 'id' ? 'Klik 3D atau tekan 1-4 / Q-R / A-F / Z-V' : 'Click 3D or press 1-4 / Q-R / A-F / Z-V'}
+            </p>
 
             <div
               aria-live="polite"
-              className="mt-6 border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
+              className="closure-frame mt-5 border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5"
             >
               <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
                 <span className="font-mono-code text-xs text-[var(--text-muted)]">
@@ -516,7 +534,7 @@ export default function StackScene({ skills }: StackSceneProps) {
                   className={`font-mono-code border px-2 py-0.5 text-[11px] font-semibold ${
                     activeSkill.status === 'core'
                       ? 'border-[var(--border-strong)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
-                      : 'border-[var(--accent)] text-[var(--accent)]'
+                      : 'border-[var(--accent)] bg-[var(--accent-fill)] text-[var(--accent-contrast)]'
                   }`}
                 >
                   {activeSkill.status === 'core' ? 'Core' : 'Learning'}
@@ -553,20 +571,21 @@ export default function StackScene({ skills }: StackSceneProps) {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="relative h-[380px] w-full overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] sm:h-[440px]">
+            <div className="closure-frame relative h-[380px] w-full overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] sm:h-[440px]">
               {mounted ? (
                 <Canvas
                   frameloop={inView ? 'always' : 'never'}
-                  dpr={[1, 1.75]}
+                  dpr={[1, 1.5]}
                   camera={{ position: [0, 4.3, 5.8], fov: 38 }}
                 >
                   <ambientLight intensity={1.3} />
                   <directionalLight position={[4, 7, 5]} intensity={1.85} />
-                  <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#8a1c2b" />
+                  <directionalLight position={[-4, 3, -2]} intensity={0.7} color="#b3192b" />
                   <KeyboardDeckRig
                     skills={skills}
                     selectedId={selectedId}
                     pressedId={pressedId}
+                    scrollProgressRef={scrollProgressRef}
                     onSelect={handleTriggerSkill}
                   />
                 </Canvas>

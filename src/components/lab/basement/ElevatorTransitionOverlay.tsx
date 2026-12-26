@@ -54,7 +54,7 @@ function ProceduralSoapReelGraphic() {
         preserveAspectRatio="xMidYMid meet"
       >
         {/* Background splice band */}
-        <rect x="0" y="182" width="800" height="86" fill="#C96478" fillOpacity="0.18" />
+        <rect x="0" y="182" width="800" height="86" fill="#B3192B" fillOpacity="0.2" />
         <line x1="0" y1="225" x2="800" y2="225" stroke="#E4E2D0" strokeOpacity="0.22" strokeWidth="1" />
         <line x1="400" y1="0" x2="400" y2="450" stroke="#E4E2D0" strokeOpacity="0.16" strokeWidth="1" />
 
@@ -64,7 +64,7 @@ function ProceduralSoapReelGraphic() {
         <path d="M90 370 H135 M90 370 V325" stroke="#E4E2D0" strokeOpacity="0.55" strokeWidth="2" />
         <path d="M710 370 H665 M710 370 V325" stroke="#E4E2D0" strokeOpacity="0.55" strokeWidth="2" />
 
-        {/* Tilted geometric Soap Pink bar silhouette */}
+        {/* Tilted geometric crimson bar silhouette */}
         <g transform="translate(400 225) rotate(-8)">
           <rect
             x="-190"
@@ -72,8 +72,8 @@ function ProceduralSoapReelGraphic() {
             width="380"
             height="176"
             rx="34"
-            fill="#DC7D91"
-            stroke="#F4C3CD"
+            fill="#B3192B"
+            stroke="#F5F3E6"
             strokeWidth="5"
           />
           <rect
@@ -83,8 +83,8 @@ function ProceduralSoapReelGraphic() {
             height="120"
             rx="22"
             fill="none"
-            stroke="#8A1C2B"
-            strokeOpacity="0.65"
+            stroke="#F5F3E6"
+            strokeOpacity="0.55"
             strokeWidth="4"
           />
           <rect
@@ -93,8 +93,8 @@ function ProceduralSoapReelGraphic() {
             width="300"
             height="96"
             rx="16"
-            fill="#C96478"
-            fillOpacity="0.4"
+            fill="#0B0D0C"
+            fillOpacity="0.25"
           />
           {/* Minimal 35mm reel splice slash */}
           <line x1="-220" y1="115" x2="220" y2="-115" stroke="#E4E2D0" strokeOpacity="0.45" strokeWidth="2" />
@@ -128,7 +128,7 @@ function ProceduralSoapReelGraphic() {
           x="695"
           y="404"
           textAnchor="end"
-          fill="#DC7D91"
+          fill="#E4E2D0"
           fontFamily="JetBrains Mono, monospace"
           fontSize="14"
           letterSpacing="3"
@@ -294,7 +294,7 @@ export default function ElevatorTransitionOverlay({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className={goingUp ? 'text-[#5BC8E8]' : 'text-[#DC7D91]'}
+                className={goingUp ? 'text-[#38BDF8]' : 'text-[#B3192B]'}
               >
                 {goingUp ? (
                   <>
@@ -310,7 +310,7 @@ export default function ElevatorTransitionOverlay({
               </svg>
               <span
                 className={`font-mono-code text-2xl font-bold tracking-[0.2em] tabular-nums ${
-                  goingUp ? 'text-[#5BC8E8]' : 'text-[#DC7D91]'
+                  goingUp ? 'text-[#38BDF8]' : 'text-[#E4E2D0]'
                 }`}
               >
                 {destination}
@@ -363,7 +363,7 @@ export default function ElevatorTransitionOverlay({
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[#DC7D91]/20 mix-blend-screen"
+                className="pointer-events-none absolute inset-0 bg-[#B3192B]/25 mix-blend-screen"
               />
             </div>
           ) : (

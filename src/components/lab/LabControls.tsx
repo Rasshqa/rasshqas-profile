@@ -310,7 +310,7 @@ export default function LabControls({
                 onUserGesture();
                 onInteract(activeMeta.id);
               }}
-              className="fixed right-6 bottom-8 z-20 inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full border border-[#E05A6D]/80 bg-[#8A1C2B] px-6 text-sm font-semibold text-[#F5F3E6] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-95"
+              className="fixed right-6 bottom-8 z-20 inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full border border-[#B3192B] bg-[#B3192B] px-6 text-sm font-semibold text-[#F5F3E6] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-95"
             >
               <LuSearch size={18} aria-hidden="true" />
               <span>{isId ? 'Periksa' : 'Inspect'}</span>

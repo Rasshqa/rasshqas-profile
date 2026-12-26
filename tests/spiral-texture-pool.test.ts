@@ -195,7 +195,7 @@ describe('Brand tech icons and Fight Club rules', () => {
   });
 
   it('ships all 8 Fight Club rules in both EN and ID and uses the Wakil MPK hologram', () => {
-    expect(DEFAULT_BASEMENT_PROFILE.hologramCutoutUrl).toBe('/images/lanyard-front-2.png');
+    expect(DEFAULT_BASEMENT_PROFILE.hologramCutoutUrl).toBe('/images/lanyard-front-2.webp');
     expect(DEFAULT_BASEMENT_PROFILE.rules).toHaveLength(8);
     expect(DEFAULT_BASEMENT_PROFILE.rules[0].en).toContain('Fight Club');
     expect(DEFAULT_BASEMENT_PROFILE.rules[1].en).toContain('DO NOT talk about Fight Club');

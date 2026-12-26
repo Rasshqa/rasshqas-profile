@@ -170,8 +170,8 @@ export const PROFILE: ProfileData = {
     en: 'Cianjur, Indonesia (UTC+7)',
   },
   toeicScore: 890,
-  photoFrontDefaultUrl: '/images/lanyard-front-1.png',
-  photoFrontMaskUrl: '/images/lanyard-front-2.png',
+  photoFrontDefaultUrl: '/images/lanyard-front-1.webp',
+  photoFrontMaskUrl: '/images/lanyard-front-2.webp',
   photoBackDefaultUrl: '/images/profile-1.webp',
   photoBackMaskUrl: '/images/profile-2.webp',
   contacts: {
@@ -328,7 +328,7 @@ export const SKILLS: SkillItem[] = [
     name: 'Next.js',
     category: { id: 'Framework', en: 'Framework' },
     status: 'core',
-    capBg: '#8a1c2b',
+    capBg: '#b3192b',
     capText: '#f5f3e6',
     summary: {
       id: 'Web app React, SSR, dan dashboard dengan data dinamis.',
@@ -343,7 +343,7 @@ export const SKILLS: SkillItem[] = [
     name: 'Flutter',
     category: { id: 'Framework', en: 'Framework' },
     status: 'core',
-    capBg: '#8a1c2b',
+    capBg: '#b3192b',
     capText: '#f5f3e6',
     summary: {
       id: 'Satu kode untuk rilis aplikasi Android dan iOS.',
@@ -358,7 +358,7 @@ export const SKILLS: SkillItem[] = [
     name: 'Laravel',
     category: { id: 'Framework', en: 'Framework' },
     status: 'core',
-    capBg: '#8a1c2b',
+    capBg: '#b3192b',
     capText: '#f5f3e6',
     summary: {
       id: 'Routing MVC, autentikasi, toko online, dan REST API.',
@@ -373,7 +373,7 @@ export const SKILLS: SkillItem[] = [
     name: 'Astro',
     category: { id: 'Framework', en: 'Framework' },
     status: 'core',
-    capBg: '#8a1c2b',
+    capBg: '#b3192b',
     capText: '#f5f3e6',
     summary: {
       id: 'Website cepat dengan island React dan 3D ringan.',
@@ -750,7 +750,7 @@ export const DEFAULT_BASEMENT_PROFILE: BasementProfilePayload = {
     { title: 'Where Is My Mind?', artist: 'Pixies' },
     { title: 'Baby Blue', artist: 'Badfinger' },
   ],
-  hologramCutoutUrl: '/images/lanyard-front-2.png',
+  hologramCutoutUrl: '/images/lanyard-front-2.webp',
   subliminalImageUrl: null,
 };
 

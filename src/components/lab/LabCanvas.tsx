@@ -28,7 +28,8 @@ interface LabCanvasProps {
   onUserGesture: () => void;
 }
 
-const MAX_FRAME_DT = 0.05;
+const MIN_FRAME_DT = 1 / 240;
+const MAX_FRAME_DT = 0.033;
 const THIRD_PERSON_TARGET_Y = 1.28;
 const THIRD_PERSON_DIST_L1 = 2.75;
 const THIRD_PERSON_DIST_B1 = 2.35;
@@ -71,10 +72,13 @@ interface PlayerCameraRigProps {
 function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
   const { camera } = useThree();
   const posRef = useRef({ ...SPAWN_POINTS[floor].position });
+  const followPosRef = useRef({ ...SPAWN_POINTS[floor].position });
   const velRef = useRef({ x: 0, z: 0 });
+  const smoothSpeedRef = useRef(0);
   const prevSpeedRef = useRef(0);
   const yawRef = useRef(SPAWN_POINTS[floor].yaw);
   const pitchRef = useRef(DEFAULT_THIRD_PERSON_PITCH);
+  const karenStepRef = useRef<((dt: number) => void) | null>(null);
 
   const poseRef = useRef<KarenPoseState>({
     x: SPAWN_POINTS[floor].position.x,
@@ -103,7 +107,9 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
   useEffect(() => {
     const spawn = SPAWN_POINTS[floor];
     posRef.current = { x: spawn.position.x, z: spawn.position.z };
+    followPosRef.current = { x: spawn.position.x, z: spawn.position.z };
     velRef.current = { x: 0, z: 0 };
+    smoothSpeedRef.current = 0;
     prevSpeedRef.current = 0;
     yawRef.current = spawn.yaw;
     pitchRef.current = DEFAULT_THIRD_PERSON_PITCH;
@@ -140,7 +146,7 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
 
   useFrame((_, rawDelta) => {
     const state = useLabStore.getState();
-    const dt = Math.min(rawDelta, MAX_FRAME_DT);
+    const dt = Math.min(Math.max(rawDelta, MIN_FRAME_DT), MAX_FRAME_DT);
 
     const shouldFocusReactor = state.floor === 'L1' && state.activeStation === 'reactor';
 
@@ -148,11 +154,13 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
       inputRef.current.yawDelta = 0;
       inputRef.current.pitchDelta = 0;
       velRef.current = { x: 0, z: 0 };
+      smoothSpeedRef.current = 0;
       prevSpeedRef.current = 0;
       poseRef.current.hidden = true;
       poseRef.current.speed = 0;
       poseRef.current.accel = 0;
       poseRef.current.turnRate = 0;
+      karenStepRef.current?.(dt);
 
       if (!inReactorFocusRef.current) {
         inReactorFocusRef.current = true;
@@ -189,11 +197,13 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
       inputRef.current.yawDelta = 0;
       inputRef.current.pitchDelta = 0;
       velRef.current = { x: 0, z: 0 };
+      smoothSpeedRef.current = 0;
       prevSpeedRef.current = 0;
       poseRef.current.hidden = false;
       poseRef.current.speed = 0;
       poseRef.current.accel = 0;
       poseRef.current.turnRate = 0;
+      karenStepRef.current?.(dt);
       return;
     }
 
@@ -256,15 +266,21 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
       poseRef.current.turnRate = glideTurnRate;
       poseRef.current.wheelAngle += actualDist / WHEEL_RADIUS;
 
+      const followBlend = 1 - Math.exp(-14.0 * dt);
+      followPosRef.current.x += (posRef.current.x - followPosRef.current.x) * followBlend;
+      followPosRef.current.z += (posRef.current.z - followPosRef.current.z) * followBlend;
+
+      karenStepRef.current?.(dt);
+
       const nextCam = computeDesiredThirdPersonCamera(
         state.floor,
-        posRef.current.x,
-        posRef.current.z,
+        followPosRef.current.x,
+        followPosRef.current.z,
         yawRef.current,
         pitchRef.current,
       );
-      const camPosLerp = 1 - Math.exp(-8.0 * dt);
-      const camLookLerp = 1 - Math.exp(-12.5 * dt);
+      const camPosLerp = 1 - Math.exp(-12.0 * dt);
+      const camLookLerp = 1 - Math.exp(-16.0 * dt);
       camPosRef.current.x += (nextCam.clamped.x - camPosRef.current.x) * camPosLerp;
       camPosRef.current.y += (nextCam.clamped.y - camPosRef.current.y) * camPosLerp;
       camPosRef.current.z += (nextCam.clamped.z - camPosRef.current.z) * camPosLerp;
@@ -284,7 +300,9 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
       const yawErr = Math.abs(shortestAngleDelta(yawRef.current, activeGlide.yaw));
       if (distToGoal < 0.08 && yawErr < 0.05) {
         posRef.current = { x: activeGlide.position.x, z: activeGlide.position.z };
+        followPosRef.current = { x: activeGlide.position.x, z: activeGlide.position.z };
         velRef.current = { x: 0, z: 0 };
+        smoothSpeedRef.current = 0;
         prevSpeedRef.current = 0;
         poseRef.current.x = posRef.current.x;
         poseRef.current.z = posRef.current.z;
@@ -345,27 +363,32 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
       velRef.current.z = 0;
     }
 
-    let speed = 0;
+    let rawSpeed = 0;
     let turnRate = 0;
     if (Math.hypot(velRef.current.x, velRef.current.z) > 1e-4) {
       const prevX = posRef.current.x;
       const prevZ = posRef.current.z;
+      const intendedDx = velRef.current.x * dt;
+      const intendedDz = velRef.current.z * dt;
       posRef.current = resolvePlayerMovement(state.floor, posRef.current, {
-        x: velRef.current.x * dt,
-        z: velRef.current.z * dt,
+        x: intendedDx,
+        z: intendedDz,
       });
 
       const actualDx = posRef.current.x - prevX;
       const actualDz = posRef.current.z - prevZ;
       const actualDist = Math.hypot(actualDx, actualDz);
+      const deflected = Math.hypot(actualDx - intendedDx, actualDz - intendedDz) > 1e-4;
 
-      if (dt > 1e-5) {
+      if (deflected && dt > 1e-5) {
         velRef.current.x = actualDx / dt;
         velRef.current.z = actualDz / dt;
-        speed = actualDist / dt;
+        rawSpeed = actualDist / dt;
+      } else {
+        rawSpeed = Math.hypot(velRef.current.x, velRef.current.z);
       }
 
-      if (speed > 0.12) {
+      if (rawSpeed > 0.12 && actualDist > 1e-5) {
         const targetYaw = Math.atan2(-actualDx, -actualDz);
         const dYaw = shortestAngleDelta(poseRef.current.avatarYaw, targetYaw);
         const turnBlend = 1 - Math.exp(-8.5 * dt);
@@ -382,28 +405,37 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
       }
     }
 
+    const speedBlend = 1 - Math.exp(-12.0 * dt);
+    smoothSpeedRef.current += (rawSpeed - smoothSpeedRef.current) * speedBlend;
     const accel = THREE.MathUtils.clamp(
-      (speed - prevSpeedRef.current) / Math.max(dt, 1e-4),
+      (smoothSpeedRef.current - prevSpeedRef.current) / Math.max(dt, 1e-4),
       -12,
       12,
     );
-    prevSpeedRef.current = speed;
+    prevSpeedRef.current = smoothSpeedRef.current;
 
     poseRef.current.x = posRef.current.x;
     poseRef.current.z = posRef.current.z;
-    poseRef.current.speed = speed;
+    poseRef.current.speed = smoothSpeedRef.current;
     poseRef.current.accel = accel;
     poseRef.current.turnRate = turnRate;
 
+    const followBlend = 1 - Math.exp(-14.0 * dt);
+    followPosRef.current.x += (posRef.current.x - followPosRef.current.x) * followBlend;
+    followPosRef.current.z += (posRef.current.z - followPosRef.current.z) * followBlend;
+
+    // Step Karen synchronously before positioning the camera (zero 1-frame lag)
+    karenStepRef.current?.(dt);
+
     const nextCam = computeDesiredThirdPersonCamera(
       state.floor,
-      posRef.current.x,
-      posRef.current.z,
+      followPosRef.current.x,
+      followPosRef.current.z,
       yawRef.current,
       pitchRef.current,
     );
-    const camPosLerp = 1 - Math.exp(-8.0 * dt);
-    const camLookLerp = 1 - Math.exp(-12.5 * dt);
+    const camPosLerp = 1 - Math.exp(-12.0 * dt);
+    const camLookLerp = 1 - Math.exp(-16.0 * dt);
     camPosRef.current.x += (nextCam.clamped.x - camPosRef.current.x) * camPosLerp;
     camPosRef.current.y += (nextCam.clamped.y - camPosRef.current.y) * camPosLerp;
     camPosRef.current.z += (nextCam.clamped.z - camPosRef.current.z) * camPosLerp;
@@ -415,7 +447,7 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
     camera.lookAt(camLookRef.current);
   });
 
-  return <KarenAvatar floor={floor} poseRef={poseRef} />;
+  return <KarenAvatar floor={floor} poseRef={poseRef} stepRef={karenStepRef} />;
 }
 
 export default function LabCanvas({
@@ -478,7 +510,7 @@ export default function LabCanvas({
       onPointerCancel={handleDragEnd}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         camera={{
           fov: 62,
           near: 0.1,

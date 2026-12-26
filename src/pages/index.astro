@@ -38,7 +38,7 @@ for (const book of data.books) {
   <main id="main-content">
     <HeroScene client:load profile={data.profile} />
     <ServicesScene client:visible services={data.services} />
-    <WorksAndGithubScene client:visible profile={data.profile} items={items} />
+    <WorksAndGithubScene client:idle profile={data.profile} items={items} />
     <StackScene client:visible skills={skills} />
     <DossierScene
       client:visible
@@ -48,5 +48,5 @@ for (const book of data.books) {
     />
     <ContactScene client:visible profile={data.profile} services={data.services} />
   </main>
-  <LabGateways client:load />
+  <LabGateways client:idle />
 </BaseLayout>

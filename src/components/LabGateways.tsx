@@ -121,7 +121,7 @@ export default function LabGateways() {
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#050606] p-6"
             >
-              <span className="h-2 w-2 rounded-full bg-[#e05a6d]" aria-hidden="true" />
+              <span className="h-2 w-2 rounded-full bg-[#b3192b]" aria-hidden="true" />
               <p className="font-mono-code text-center text-xs tracking-widest uppercase text-[#e4e2d0]">
                 {statusLabel}
               </p>
@@ -172,7 +172,7 @@ export default function LabGateways() {
                 <span className="absolute right-6 bottom-6 h-2.5 w-2.5 rounded-full bg-[#6b787b]/60" />
                 {/* Maroon stencil bar */}
                 <div className="absolute right-6 bottom-12 left-6 flex items-center justify-end gap-2">
-                  <span className="h-1.5 w-16 bg-[#8a1c2b]" />
+                  <span className="h-1.5 w-16 bg-[#b3192b]" />
                   <span className="font-mono-code text-[11px] tracking-[0.2em] uppercase text-[#a4aca9]">
                     SEC-01
                   </span>
@@ -200,10 +200,10 @@ export default function LabGateways() {
                 <span className="absolute bottom-6 left-6 h-2.5 w-2.5 rounded-full bg-[#6b787b]/60" />
                 <span className="absolute right-6 bottom-6 h-2.5 w-2.5 rounded-full bg-[#6b787b]/60" />
                 <div className="absolute bottom-12 left-6 flex items-center gap-2">
-                  <span className="font-mono-code text-[11px] tracking-[0.2em] uppercase text-[#e05a6d]">
+                  <span className="font-mono-code text-[11px] tracking-[0.2em] uppercase text-[#e4e2d0]">
                     LAB
                   </span>
-                  <span className="h-1.5 w-16 bg-[#8a1c2b]" />
+                  <span className="h-1.5 w-16 bg-[#b3192b]" />
                 </div>
               </motion.div>
 
@@ -220,10 +220,10 @@ export default function LabGateways() {
                   height="88"
                   viewBox="0 0 88 88"
                   fill="none"
-                  className="h-20 w-20 text-[#e05a6d] sm:h-24 sm:w-24"
+                  className="h-20 w-20 text-[#b3192b] sm:h-24 sm:w-24"
                 >
                   <circle cx="44" cy="44" r="30" stroke="#e4e2d0" strokeWidth="4" />
-                  <circle cx="44" cy="44" r="9" fill="#8a1c2b" stroke="#e4e2d0" strokeWidth="2.5" />
+                  <circle cx="44" cy="44" r="9" fill="#b3192b" stroke="#e4e2d0" strokeWidth="2.5" />
                   <line x1="44" y1="6" x2="44" y2="35" stroke="#e4e2d0" strokeWidth="4" />
                   <line x1="44" y1="53" x2="44" y2="82" stroke="#e4e2d0" strokeWidth="4" />
                   <line x1="6" y1="44" x2="35" y2="44" stroke="#e4e2d0" strokeWidth="4" />
@@ -253,12 +253,12 @@ export default function LabGateways() {
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
                 style={{
                   background:
-                    'radial-gradient(circle at 50% 48%, rgba(138, 28, 43, 0.24) 0%, rgba(11, 13, 12, 0.95) 45%, #030404 78%)',
+                    'radial-gradient(circle at 50% 48%, rgba(179, 25, 43, 0.24) 0%, rgba(11, 13, 12, 0.95) 45%, #030404 78%)',
                 }}
               >
                 <div className="relative flex h-[76vh] w-[min(90vw,780px)] items-center justify-center border border-[#6b787b]/35">
                   <div className="flex h-[58vh] w-[78%] items-center justify-center border border-[#6b787b]/28">
-                    <div className="flex h-[40vh] w-[72%] items-center justify-center border border-[#8a1c2b]/40">
+                    <div className="flex h-[40vh] w-[72%] items-center justify-center border border-[#b3192b]/60">
                       <p className="font-mono-code text-xs tracking-[0.22em] uppercase text-[#e4e2d0]">
                         B1 // BASEMENT
                       </p>
@@ -287,7 +287,7 @@ export default function LabGateways() {
                 </div>
 
                 <div className="flex flex-col items-center justify-center gap-4 border border-[#6b787b]/40 bg-[#0f1314] py-12">
-                  <div className="h-2 w-24 bg-[#8a1c2b]" />
+                  <div className="h-2 w-24 bg-[#b3192b]" />
                   <p className="font-poster poster-slant text-3xl tracking-wider uppercase text-[#e4e2d0] sm:text-5xl">
                     {locale === 'id' ? 'PINTU BESI' : 'IRON HATCH'}
                   </p>
@@ -298,7 +298,7 @@ export default function LabGateways() {
 
                 <div className="flex items-center justify-between">
                   <span className="h-3.5 w-3.5 rounded-full border border-[#6b787b] bg-[#0b0d0c]" />
-                  <span className="font-mono-code text-[11px] tracking-[0.18em] uppercase text-[#e05a6d]">
+                  <span className="font-mono-code text-[11px] tracking-[0.18em] uppercase text-[#e4e2d0]">
                     ACCESS /LAB
                   </span>
                   <span className="h-3.5 w-3.5 rounded-full border border-[#6b787b] bg-[#0b0d0c]" />

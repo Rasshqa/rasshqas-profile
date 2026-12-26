@@ -39,11 +39,13 @@ interface GuestbookEntryDTO {
   name: string;
   message: string;
   createdAt: string | Date;
+  pending?: boolean;
 }
 
 interface FeedbackState {
   type: 'idle' | 'submitting' | 'success' | 'fallback' | 'error';
   message: string;
+  steps?: string[];
 }
 
 const B1_OVERLAY_STATIONS = new Set<StationId>(['rules', 'retro', 'contact', 'arcade']);
@@ -93,7 +95,7 @@ function SoapBreakerGame({ isId }: { isId: boolean }) {
     const brickGap = 7;
     const offsetLeft = (W - (cols * brickW + (cols - 1) * brickGap)) / 2;
     const offsetTop = 36;
-    const colors = ['#ec4899', '#f472b6', '#e05a6d', '#38bdf8'];
+    const colors = ['#B3192B', '#E4E2D0', '#A4ACA9', '#6B787B'];
 
     const bricks: Array<{ x: number; y: number; alive: boolean; color: string }> = [];
     for (let r = 0; r < rows; r += 1) {
@@ -162,13 +164,13 @@ function SoapBreakerGame({ isId }: { isId: boolean }) {
       // Paddle
       ctx.fillStyle = '#e4e2d0';
       ctx.fillRect(paddleX, H - 24, paddleW, paddleH);
-      ctx.fillStyle = '#8a1c2b';
+      ctx.fillStyle = '#B3192B';
       ctx.fillRect(paddleX + 18, H - 24, paddleW - 36, paddleH);
 
       // Ball
       ctx.beginPath();
       ctx.arc(ballX, ballY, ballR, 0, Math.PI * 2);
-      ctx.fillStyle = '#7dd3fc';
+      ctx.fillStyle = '#F5F3E6';
       ctx.fill();
 
       if (ended) return;
@@ -258,24 +260,24 @@ function SoapBreakerGame({ isId }: { isId: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="font-mono-code flex items-center gap-4 text-xs">
           <span className="text-[#E4E2D0]">
-            {isId ? 'SKOR' : 'SCORE'}: <strong className="text-[#F4A1AE] tabular-nums">{score}</strong>
+            {isId ? 'SKOR' : 'SCORE'}: <strong className="text-[#F5F3E6] tabular-nums">{score}</strong>
           </span>
           <span className="text-[#A4ACA9]">
-            {isId ? 'TERBAIK' : 'BEST'}: <strong className="text-[#7DD3FC] tabular-nums">{bestScore}</strong>
+            {isId ? 'TERBAIK' : 'BEST'}: <strong className="text-[#E4E2D0] tabular-nums">{bestScore}</strong>
           </span>
         </div>
 
         <button
           type="button"
           onClick={() => setRound((r) => r + 1)}
-          className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#EC4899]"
+          className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#B3192B]"
         >
           <LuRotateCcw size={14} aria-hidden="true" />
           <span>{isId ? 'Ulang' : 'Restart'}</span>
         </button>
       </div>
 
-      <div className="relative overflow-hidden rounded-[12px] border border-[#EC4899]/50 bg-[#090b0f]">
+      <div className="closure-frame relative overflow-hidden rounded-[12px] border border-[#B3192B]/70 bg-[#090b0f]">
         <canvas
           ref={canvasRef}
           className="block w-full touch-none select-none"
@@ -295,7 +297,7 @@ function SoapBreakerGame({ isId }: { isId: boolean }) {
             <button
               type="button"
               onClick={() => setRound((r) => r + 1)}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#DB2777] px-5 text-xs font-bold uppercase text-white hover:bg-[#BE185D]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#B3192B] px-5 text-xs font-bold uppercase text-[#F5F3E6] hover:opacity-90"
             >
               <LuRotateCcw size={14} aria-hidden="true" />
               <span>{isId ? 'Main Lagi' : 'Play Again'}</span>
@@ -421,7 +423,7 @@ function ModalShell({
     >
       <div
         ref={dialogRef}
-        className={`flex max-h-[88dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-[14px] border border-[#6B787B]/70 bg-[#141716] text-[#E4E2D0] shadow-[0_24px_72px_rgba(0,0,0,0.68)]`}
+        className={`closure-frame flex max-h-[88dvh] w-full ${maxWidthClass} flex-col overflow-hidden rounded-[14px] border border-[#6B787B]/70 bg-[#141716] text-[#E4E2D0] shadow-[0_24px_72px_rgba(0,0,0,0.68)]`}
       >
         <div className="flex items-center justify-between gap-4 border-b border-[#6B787B]/35 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
@@ -471,11 +473,13 @@ export default function BasementOverlays({
   // Contact booth tab state
   const [contactTab, setContactTab] = useState<ContactTab>('brief');
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedBrief, setCopiedBrief] = useState(false);
   const [playingTrack, setPlayingTrack] = useState<number | null>(() =>
     labAudioEngine.getBasementBeat(),
   );
   const briefTabRef = useRef<HTMLButtonElement | null>(null);
   const guestbookTabRef = useRef<HTMLButtonElement | null>(null);
+  const gbNameInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleContactTabKeyDown = (
     event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -556,11 +560,8 @@ export default function BasementOverlays({
     }
   }, [activeStation, fetchGuestbook]);
 
-  const buildMailtoHref = () => {
-    const subject = encodeURIComponent(
-      `[Brief] ${serviceType || 'Project'} - ${clientName || 'Client'}`,
-    );
-    const body = [
+  const buildBriefText = () => {
+    return [
       `Name: ${clientName}`,
       `Email: ${clientEmail}`,
       companyOrOrg ? `Org: ${companyOrOrg}` : '',
@@ -571,8 +572,28 @@ export default function BasementOverlays({
     ]
       .filter(Boolean)
       .join('\n');
+  };
 
-    return `mailto:${profile.contacts.email}?subject=${subject}&body=${encodeURIComponent(body)}`;
+  const buildMailtoHref = () => {
+    const subject = encodeURIComponent(
+      `[Brief] ${serviceType || 'Project'} - ${clientName || 'Client'}`,
+    );
+    return `mailto:${profile.contacts.email}?subject=${subject}&body=${encodeURIComponent(buildBriefText())}`;
+  };
+
+  const buildGuestbookMailtoHref = () => {
+    const subject = encodeURIComponent(`[Guestbook Note] ${gbName.trim() || 'Visitor'}`);
+    return `mailto:${profile.contacts.email}?subject=${subject}&body=${encodeURIComponent(gbMessage.trim())}`;
+  };
+
+  const handleCopyBrief = async () => {
+    try {
+      await navigator.clipboard.writeText(buildBriefText());
+      setCopiedBrief(true);
+      window.setTimeout(() => setCopiedBrief(false), 2200);
+    } catch {
+      // ignore clipboard errors
+    }
   };
 
   const handleCopyEmail = async () => {
@@ -589,7 +610,9 @@ export default function BasementOverlays({
     event.preventDefault();
     setInquiryFeedback({
       type: 'submitting',
-      message: isId ? 'Mengirim brief...' : 'Sending brief...',
+      message: isId
+        ? `Mengirim brief "${serviceType || 'Proyek'}" atas nama ${clientName || 'Anda'}...`
+        : `Sending "${serviceType || 'Project'}" brief for ${clientName || 'you'}...`,
     });
 
     try {
@@ -624,17 +647,52 @@ export default function BasementOverlays({
       }
 
       if (payload?.code === 'DB_NOT_CONFIGURED' || response.status === 503) {
-        setInquiryFeedback({ type: 'fallback', message: localizedMsg });
+        setInquiryFeedback({
+          type: 'fallback',
+          message: isId
+            ? 'Penyimpanan database sedang offline pada mode pratinjau ini. Draf Anda tetap aman di formulir.'
+            : 'Database storage is offline in this preview deployment. Your typed brief is preserved below.',
+          steps: isId
+            ? [
+                'Tekan "Kirim via Email" untuk membuka draf email yang sudah terisi otomatis.',
+                'Atau tekan "Salin Brief" untuk menempelkannya ke WhatsApp, LinkedIn, atau email pilihan Anda.',
+              ]
+            : [
+                'Click "Open Email App" to send this pre-filled brief directly.',
+                'Or click "Copy Brief" to paste it into your preferred email or chat app.',
+              ],
+        });
         return;
       }
 
-      setInquiryFeedback({ type: 'error', message: localizedMsg });
+      setInquiryFeedback({
+        type: 'error',
+        message: localizedMsg,
+        steps: isId
+          ? [
+              'Periksa kembali kolom bertanda * (nama, email valid, layanan, ringkasan minimal 15 karakter).',
+              'Coba kirim ulang, atau gunakan tombol Email / Salin Brief di bawah.',
+            ]
+          : [
+              'Check required * fields (name, valid email, service, and summary of at least 15 characters).',
+              'Try submitting again, or use Open Email App / Copy Brief below.',
+            ],
+      });
     } catch {
       setInquiryFeedback({
         type: 'error',
         message: isId
-          ? 'Gagal terhubung ke server. Silakan gunakan tombol email di bawah.'
-          : 'Network error. You can send this brief via email below.',
+          ? 'Gagal terhubung ke server. Draf Anda tidak hilang.'
+          : 'Could not reach the server. Your typed brief is still preserved.',
+        steps: isId
+          ? [
+              'Periksa koneksi internet Anda lalu tekan "Kirim Brief" lagi.',
+              'Atau kirim langsung lewat tombol Email / Salin Brief di bawah.',
+            ]
+          : [
+              'Check your internet connection and click "Send Brief" again.',
+              'Or send immediately via Open Email App / Copy Brief below.',
+            ],
       });
     }
   };
@@ -651,6 +709,11 @@ export default function BasementOverlays({
         message: isId
           ? 'Nama harus diisi antara 1 hingga 80 karakter.'
           : 'Name must be between 1 and 80 characters.',
+        steps: [
+          isId
+            ? 'Isi kolom Nama (1 sampai 80 karakter) lalu tekan Kirim Pesan lagi.'
+            : 'Enter a name between 1 and 80 characters, then click Post Entry again.',
+        ],
       });
       return;
     }
@@ -661,14 +724,33 @@ export default function BasementOverlays({
         message: isId
           ? 'Pesan harus diisi antara 1 hingga 500 karakter.'
           : 'Message must be between 1 and 500 characters.',
+        steps: [
+          isId
+            ? 'Tulis pesan singkat antara 1 sampai 500 karakter lalu kirim ulang.'
+            : 'Write a note between 1 and 500 characters, then submit again.',
+        ],
       });
       return;
     }
 
+    const optimisticId = `optimistic-${Date.now()}`;
+    const optimisticEntry: GuestbookEntryDTO = {
+      id: optimisticId,
+      name: trimmedName,
+      message: trimmedMessage,
+      createdAt: new Date().toISOString(),
+      pending: true,
+    };
+
+    setEntries((prev) => [optimisticEntry, ...prev]);
     setGbFeedback({
       type: 'submitting',
-      message: isId ? 'Menyimpan pesan...' : 'Posting entry...',
+      message: isId ? 'Menampilkan pratinjau pesan sambil menyimpan ke server...' : 'Showing optimistic preview while saving...',
     });
+
+    const rollbackOptimistic = () => {
+      setEntries((prev) => prev.filter((item) => item.id !== optimisticId));
+    };
 
     try {
       const response = await fetch('/api/guestbook', {
@@ -684,7 +766,10 @@ export default function BasementOverlays({
 
       if (response.status === 201 && payload?.ok && payload.entry) {
         const created = payload.entry as GuestbookEntryDTO;
-        setEntries((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+        setEntries((prev) => [
+          created,
+          ...prev.filter((item) => item.id !== optimisticId && item.id !== created.id),
+        ]);
         setGbName('');
         setGbMessage('');
         setGbFeedback({
@@ -696,13 +781,20 @@ export default function BasementOverlays({
         return;
       }
 
+      rollbackOptimistic();
+
       if (response.status === 429) {
         const retryAfter = response.headers.get('Retry-After');
         setGbFeedback({
           type: 'error',
           message: isId
             ? `Terlalu banyak pesan dikirim. Tunggu ${retryAfter ? `${retryAfter} detik` : 'beberapa menit'} lalu coba lagi.`
-            : `Rate limit reached. Please wait ${retryAfter ? `${retryAfter}s` : 'a few minutes'} before posting again.`,
+            : `Rate limit reached. Wait ${retryAfter ? `${retryAfter}s` : 'a few minutes'} before posting again.`,
+          steps: [
+            isId
+              ? 'Teks pesan Anda tetap tersimpan di kolom input. Coba kirim ulang setelah jeda.'
+              : 'Your note stays in the form. Click Post Entry again after the cooldown.',
+          ],
         });
         return;
       }
@@ -711,8 +803,17 @@ export default function BasementOverlays({
         setGbFeedback({
           type: 'fallback',
           message: isId
-            ? 'Buku tamu sedang offline untuk sementara, jadi pesan belum bisa disimpan.'
-            : 'The guestbook is offline right now, so new notes cannot be saved yet.',
+            ? 'Pratinjau dibatalkan karena buku tamu berada dalam mode pratinjau baca-saja (database offline).'
+            : 'Optimistic preview rolled back: the guestbook is in read-only preview mode (database offline).',
+          steps: isId
+            ? [
+                'Pesan Anda tetap aman di kolom input.',
+                'Tekan "Kirim Catatan via Email" untuk mengirim pesan ini langsung, atau coba lagi nanti.',
+              ]
+            : [
+                'Your typed message is still preserved in the inputs above.',
+                'Click "Send Note via Email" to deliver it directly, or retry when the database is online.',
+              ],
         });
         return;
       }
@@ -731,22 +832,41 @@ export default function BasementOverlays({
               : isId
                 ? 'Data buku tamu tidak valid. Periksa kembali isian Anda.'
                 : 'Invalid guestbook entry. Please check your input.';
-        setGbFeedback({ type: 'error', message: msg });
+        setGbFeedback({
+          type: 'error',
+          message: msg,
+          steps: [
+            isId
+              ? 'Perbaiki kolom yang disebutkan lalu tekan Kirim Pesan lagi.'
+              : 'Fix the indicated field and submit again.',
+          ],
+        });
         return;
       }
 
       setGbFeedback({
         type: 'error',
         message: isId
-          ? 'Gagal menyimpan pesan buku tamu.'
-          : 'Failed to save guestbook entry.',
+          ? 'Gagal menyimpan pesan buku tamu. Pratinjau telah dibatalkan.'
+          : 'Failed to save guestbook entry. Optimistic preview was rolled back.',
+        steps: [
+          isId
+            ? 'Draf Anda tetap aman. Coba tekan Kirim Pesan lagi atau kirim lewat email.'
+            : 'Your draft is preserved. Retry posting or send your note via email.',
+        ],
       });
     } catch {
+      rollbackOptimistic();
       setGbFeedback({
         type: 'error',
         message: isId
-          ? 'Tidak dapat terhubung ke server.'
-          : 'Could not reach the server.',
+          ? 'Tidak dapat terhubung ke server. Pratinjau telah dibatalkan.'
+          : 'Could not reach the server. Optimistic preview was rolled back.',
+        steps: [
+          isId
+            ? 'Periksa koneksi internet Anda, lalu tekan Kirim Pesan lagi.'
+            : 'Check your connection and click Post Entry again.',
+        ],
       });
     }
   };
@@ -763,13 +883,13 @@ export default function BasementOverlays({
     return (
       <ModalShell
         title={meta.label[locale]}
-        accentColor="#DC7D91"
+        accentColor="#B3192B"
         onClose={onClose}
         closeLabel={closeLabel}
       >
         <div className="space-y-5">
           <div className="rounded-[12px] border border-[#E4E2D0]/20 bg-[#1B1F1D] p-4">
-            <h3 className="font-industrial text-base font-bold tracking-wide text-[#DC7D91]">
+            <h3 className="font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
               {isId ? 'Catatan Pribadi' : 'Personal Bio'}
             </h3>
             <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-[#E4E2D0]">
@@ -793,7 +913,7 @@ export default function BasementOverlays({
                     key={`${index}-${rule.en.slice(0, 12)}`}
                     className="flex items-start gap-3.5 rounded-[10px] border border-[#6B787B]/35 bg-[#101312] px-4 py-2.5"
                   >
-                    <span className="font-mono-code mt-0.5 text-sm font-bold text-[#DC7D91] tabular-nums">
+                    <span className="font-mono-code mt-0.5 inline-flex h-6 min-w-7 shrink-0 items-center justify-center bg-[#B3192B] px-1.5 text-xs font-bold tabular-nums text-[#F5F3E6]">
                       #{index + 1}
                     </span>
                     <span className="max-w-[65ch] text-sm leading-relaxed font-medium text-[#E4E2D0]">
@@ -942,7 +1062,7 @@ export default function BasementOverlays({
     return (
       <ModalShell
         title="Soap Breaker"
-        accentColor="#EC4899"
+        accentColor="#B3192B"
         onClose={onClose}
         closeLabel={closeLabel}
         maxWidthClass="max-w-xl"
@@ -958,7 +1078,7 @@ export default function BasementOverlays({
   return (
     <ModalShell
       title={meta.label[locale]}
-      accentColor="#E05A6D"
+      accentColor="#B3192B"
       onClose={onClose}
       closeLabel={closeLabel}
       maxWidthClass="max-w-3xl"
@@ -981,7 +1101,7 @@ export default function BasementOverlays({
           onKeyDown={(e) => handleContactTabKeyDown(e, 'brief')}
           className={`inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-5 text-sm font-semibold transition-colors ${
             contactTab === 'brief'
-              ? 'bg-[#8A1C2B] text-[#F5F3E6]'
+              ? 'bg-[#B3192B] text-[#F5F3E6]'
               : 'border border-[#6B787B]/55 bg-[#0B0D0C] text-[#E4E2D0] hover:border-[#E4E2D0]'
           }`}
         >
@@ -999,7 +1119,7 @@ export default function BasementOverlays({
           onKeyDown={(e) => handleContactTabKeyDown(e, 'guestbook')}
           className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors ${
             contactTab === 'guestbook'
-              ? 'bg-[#8A1C2B] text-[#F5F3E6]'
+              ? 'bg-[#B3192B] text-[#F5F3E6]'
               : 'border border-[#6B787B]/55 bg-[#0B0D0C] text-[#E4E2D0] hover:border-[#E4E2D0]'
           }`}
         >
@@ -1024,35 +1144,35 @@ export default function BasementOverlays({
                 href={profile.contacts.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#B3192B]"
               >
-                <GitHubIcon className="h-4 w-4 text-[#E05A6D]" />
+                <GitHubIcon className="h-4 w-4 text-[#B3192B]" />
                 <span>GitHub</span>
               </a>
               <a
                 href={profile.contacts.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#B3192B]"
               >
-                <LinkedInIcon className="h-4 w-4 text-[#E05A6D]" />
+                <LinkedInIcon className="h-4 w-4 text-[#B3192B]" />
                 <span>LinkedIn</span>
               </a>
               <a
                 href={profile.contacts.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#B3192B]"
               >
-                <InstagramIcon className="h-4 w-4 text-[#E05A6D]" />
+                <InstagramIcon className="h-4 w-4 text-[#B3192B]" />
                 <span>{profile.contacts.instagramHandle}</span>
               </a>
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E05A6D]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#6B787B]/60 bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#B3192B]"
               >
-                <MailIcon className="h-4 w-4 text-[#E05A6D]" />
+                <MailIcon className="h-4 w-4 text-[#B3192B]" />
                 <span>
                   {copiedEmail
                     ? isId
@@ -1197,25 +1317,45 @@ export default function BasementOverlays({
               <div
                 role={inquiryFeedback.type === 'error' ? 'alert' : 'status'}
                 aria-live="polite"
-                className={`rounded-[10px] border p-3.5 text-sm ${
+                className={`rounded-[10px] border p-4 text-sm ${
                   inquiryFeedback.type === 'success'
-                    ? 'border-[#78D6C6]/60 bg-[#0F1E1B] text-[#E4E2D0]'
+                    ? 'border-[#E4E2D0]/60 bg-[#181C1B] text-[#E4E2D0]'
                     : inquiryFeedback.type === 'submitting'
                       ? 'border-[#6B787B]/50 bg-[#0B0D0C] text-[#A4ACA9]'
-                      : 'border-[#E05A6D]/70 bg-[#221115] text-[#F5F3E6]'
+                      : 'border-[#B3192B] bg-[#181012] text-[#F5F3E6]'
                 }`}
               >
-                <p>{inquiryFeedback.message}</p>
+                <p className="font-medium">{inquiryFeedback.message}</p>
+                {inquiryFeedback.steps && inquiryFeedback.steps.length > 0 && (
+                  <ol className="mt-2.5 list-decimal space-y-1 pl-5 text-xs leading-relaxed text-[#E4E2D0]">
+                    {inquiryFeedback.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                )}
                 {(inquiryFeedback.type === 'fallback' ||
                   inquiryFeedback.type === 'error') && (
-                  <a
-                    href={buildMailtoHref()}
-                    className="mt-3 inline-flex min-h-[44px] items-center rounded-full bg-[#8A1C2B] px-4 text-xs font-semibold text-[#F5F3E6] hover:bg-[#a32234]"
-                  >
-                    {isId
-                      ? `Kirim via Email (${profile.contacts.email})`
-                      : `Send via Email (${profile.contacts.email})`}
-                  </a>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={buildMailtoHref()}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[#B3192B] px-4 text-xs font-semibold text-[#F5F3E6] hover:opacity-90"
+                    >
+                      {isId ? 'Kirim via Email' : 'Open Email App'}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={handleCopyBrief}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[#6B787B] bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E4E2D0]"
+                    >
+                      {copiedBrief
+                        ? isId
+                          ? 'Brief Tersalin'
+                          : 'Brief Copied'
+                        : isId
+                          ? 'Salin Brief'
+                          : 'Copy Brief'}
+                    </button>
+                  </div>
                 )}
               </div>
             )}
@@ -1224,7 +1364,7 @@ export default function BasementOverlays({
               <button
                 type="submit"
                 disabled={inquiryFeedback.type === 'submitting'}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#8A1C2B] px-6 text-sm font-semibold text-[#F5F3E6] transition-colors hover:bg-[#a32234] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#B3192B] px-6 text-sm font-semibold text-[#F5F3E6] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {inquiryFeedback.type === 'submitting'
                   ? isId
@@ -1267,6 +1407,7 @@ export default function BasementOverlays({
                 </span>
               </div>
               <input
+                ref={gbNameInputRef}
                 id="b1-gb-name"
                 type="text"
                 maxLength={80}
@@ -1310,15 +1451,39 @@ export default function BasementOverlays({
               <div
                 role={gbFeedback.type === 'error' ? 'alert' : 'status'}
                 aria-live="polite"
-                className={`rounded-[10px] border p-3 text-sm ${
+                className={`rounded-[10px] border p-3.5 text-sm ${
                   gbFeedback.type === 'success'
-                    ? 'border-[#78D6C6]/60 bg-[#0F1E1B] text-[#E4E2D0]'
+                    ? 'border-[#E4E2D0]/60 bg-[#181C1B] text-[#E4E2D0]'
                     : gbFeedback.type === 'submitting'
                       ? 'border-[#6B787B]/50 bg-[#0B0D0C] text-[#A4ACA9]'
-                      : 'border-[#E05A6D]/70 bg-[#221115] text-[#F5F3E6]'
+                      : 'border-[#B3192B] bg-[#181012] text-[#F5F3E6]'
                 }`}
               >
-                {gbFeedback.message}
+                <p className="font-medium">{gbFeedback.message}</p>
+                {gbFeedback.steps && gbFeedback.steps.length > 0 && (
+                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs leading-relaxed text-[#E4E2D0]">
+                    {gbFeedback.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                )}
+                {gbFeedback.type === 'fallback' && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <a
+                      href={buildGuestbookMailtoHref()}
+                      className="inline-flex min-h-[44px] items-center rounded-full bg-[#B3192B] px-4 text-xs font-semibold text-[#F5F3E6] hover:opacity-90"
+                    >
+                      {isId ? 'Kirim Catatan via Email' : 'Send Note via Email'}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => void fetchGuestbook()}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-[#6B787B] bg-[#0B0D0C] px-4 text-xs font-semibold text-[#E4E2D0] hover:border-[#E4E2D0]"
+                    >
+                      {isId ? 'Coba Muat Ulang' : 'Retry'}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1326,7 +1491,7 @@ export default function BasementOverlays({
               <button
                 type="submit"
                 disabled={gbFeedback.type === 'submitting'}
-                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#8A1C2B] px-6 text-sm font-semibold text-[#F5F3E6] transition-colors hover:bg-[#a32234] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full bg-[#B3192B] px-6 text-sm font-semibold text-[#F5F3E6] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {gbFeedback.type === 'submitting'
                   ? isId
@@ -1362,33 +1527,72 @@ export default function BasementOverlays({
             </div>
 
             {guestbookLoadError && (
-              <p role="alert" className="mt-3 text-sm text-[#E05A6D]">
-                {guestbookLoadError}
-              </p>
+              <div role="alert" className="mt-3 rounded-[10px] border border-[#B3192B] bg-[#181012] p-3.5 text-sm text-[#F5F3E6]">
+                <p>{guestbookLoadError}</p>
+                <p className="mt-1 text-xs text-[#E4E2D0]">
+                  {isId
+                    ? 'Periksa koneksi Anda lalu tekan "Muat Ulang" di atas.'
+                    : 'Check your connection and click "Refresh" above.'}
+                </p>
+              </div>
             )}
 
-            {!guestbookLoading && !guestbookLoadError && entries.length === 0 ? (
-              <p className="mt-4 rounded-[12px] border border-[#6B787B]/30 bg-[#101312] p-5 text-sm text-[#A4ACA9]">
-                {isId
-                  ? 'Belum ada pesan di buku tamu. Jadilah yang pertama menulis.'
-                  : 'No guestbook entries yet. Be the first to leave a mark.'}
-              </p>
+            {guestbookLoading ? (
+              <ul role="status" aria-label={isId ? 'Memuat buku tamu' : 'Loading guestbook'} className="mt-3 space-y-3">
+                {[0, 1, 2].map((k) => (
+                  <li key={k} className="rounded-[12px] border border-[#6B787B]/35 bg-[#101312] p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="skeleton-block h-4 w-32 rounded" />
+                      <div className="skeleton-block h-3 w-24 rounded" />
+                    </div>
+                    <div className="skeleton-block mt-3 h-3.5 w-full rounded" />
+                    <div className="skeleton-block mt-2 h-3.5 w-2/3 rounded" />
+                  </li>
+                ))}
+              </ul>
+            ) : !guestbookLoadError && entries.length === 0 ? (
+              <div className="closure-frame mt-4 rounded-[12px] border border-[#6B787B]/35 bg-[#101312] p-5">
+                <p className="font-industrial text-base font-bold text-[#E4E2D0]">
+                  {isId ? 'Belum ada catatan di dinding ini.' : 'No guestbook entries yet.'}
+                </p>
+                <p className="mt-1 text-sm text-[#A4ACA9]">
+                  {isId
+                    ? 'Jadilah pengunjung pertama yang meninggalkan pesan.'
+                    : 'Be the first visitor to leave a mark on the Basement wall.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => gbNameInputRef.current?.focus()}
+                  className="mt-3 inline-flex min-h-[44px] cursor-pointer items-center rounded-full bg-[#B3192B] px-4 text-xs font-semibold text-[#F5F3E6] hover:opacity-90"
+                >
+                  {isId ? 'Tulis Pesan Pertama' : 'Write the First Note'}
+                </button>
+              </div>
             ) : (
               <ul className="mt-3 space-y-3">
                 {entries.map((entry) => (
                   <li
                     key={entry.id}
-                    className="rounded-[12px] border border-[#6B787B]/35 bg-[#101312] p-4"
+                    className={`rounded-[12px] border p-4 ${
+                      entry.pending
+                        ? 'border-dashed border-[#B3192B] bg-[#181012]'
+                        : 'border-[#6B787B]/35 bg-[#101312]'
+                    }`}
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#E4E2D0]">
-                        {entry.name}
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#E4E2D0]">
+                        <span>{entry.name}</span>
+                        {entry.pending && (
+                          <span className="font-mono-code rounded-full bg-[#B3192B] px-2 py-0.5 text-[10px] font-bold text-[#F5F3E6]">
+                            {isId ? 'MENGIRIM' : 'PENDING'}
+                          </span>
+                        )}
                       </span>
                       <span className="font-mono-code text-[11px] text-[#A4ACA9] tabular-nums">
                         {formatGuestbookDate(entry.createdAt, locale)}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-[#D8D6C0]">
+                    <p className="mt-1.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-[#E4E2D0]">
                       {entry.message}
                     </p>
                   </li>

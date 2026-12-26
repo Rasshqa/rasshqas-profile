@@ -1,19 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePreferences } from '../lib/preferences';
 import { triggerLabGateway } from './LabGateways';
 
 interface SiteHeaderProps {
-  currentPath?: '/' | '/cv' | '/rashqaaa';
+  currentPath?: '/' | '/cv' | '/rashqaaa' | '/error';
 }
 
-const SECTION_IDS = ['intro', 'services', 'works', 'stack', 'dossier', 'contact'];
+const SECTION_IDS = ['intro', 'services', 'works', 'stack', 'dossier', 'contact'] as const;
+const EXPLORED_STORAGE_KEY = 'rashqa_explored_sections';
 
 export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
   const { locale, theme, toggleLocale, toggleTheme } = usePreferences();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('intro');
+  const [visitedSections, setVisitedSections] = useState<string[]>(['intro']);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const explorerRef = useRef<HTMLDivElement | null>(null);
 
   const prefix = currentPath === '/' ? '' : '/';
   const navItems =
@@ -36,15 +40,52 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
         ];
 
   useEffect(() => {
-    if (!menuOpen) return;
+    try {
+      const raw = window.sessionStorage.getItem(EXPLORED_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(
+            (id): id is string =>
+              typeof id === 'string' &&
+              SECTION_IDS.includes(id as (typeof SECTION_IDS)[number]),
+          );
+          if (valid.length > 0) {
+            setVisitedSections((prev) => Array.from(new Set([...prev, ...valid])));
+          }
+        }
+      }
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen && !explorerOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        setExplorerOpen(false);
+      }
+    };
+    const onPointerDown = (event: MouseEvent) => {
+      if (
+        explorerOpen &&
+        explorerRef.current &&
+        !explorerRef.current.contains(event.target as Node)
+      ) {
+        setExplorerOpen(false);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [menuOpen]);
+    window.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [menuOpen, explorerOpen]);
 
-  // Scroll progress hairline + active section scroll-spy
+  // Scroll progress hairline + active section scroll-spy + Zeigarnik Exploration Counter
   useEffect(() => {
     const onScroll = () => {
       const scrollable = document.documentElement.scrollHeight - window.innerHeight;
@@ -60,7 +101,21 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
       return () => window.removeEventListener('scroll', onScroll);
     }
 
-    const observer = new IntersectionObserver(
+    const markVisited = (id: string) => {
+      if (!SECTION_IDS.includes(id as (typeof SECTION_IDS)[number])) return;
+      setVisitedSections((prev) => {
+        if (prev.includes(id)) return prev;
+        const next = [...prev, id];
+        try {
+          window.sessionStorage.setItem(EXPLORED_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    };
+
+    const spyObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting && entry.target.id) {
@@ -68,19 +123,38 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
           }
         }
       },
-      { rootMargin: '-32% 0px -52% 0px', threshold: 0 }
+      { rootMargin: '-32% 0px -52% 0px', threshold: 0 },
+    );
+
+    const visitObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.target.id) {
+            markVisited(entry.target.id);
+          }
+        }
+      },
+      { threshold: 0.2 },
     );
 
     SECTION_IDS.forEach((id) => {
       const el = document.getElementById(id);
-      if (el) observer.observe(el);
+      if (el) {
+        spyObserver.observe(el);
+        visitObserver.observe(el);
+      }
     });
 
     return () => {
       window.removeEventListener('scroll', onScroll);
-      observer.disconnect();
+      spyObserver.disconnect();
+      visitObserver.disconnect();
     };
   }, [currentPath]);
+
+  const exploredCount = visitedSections.length;
+  const totalSections = SECTION_IDS.length;
+  const allExplored = exploredCount >= totalSections;
 
   return (
     <header className="no-print sticky top-0 z-50 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/92 backdrop-blur-md">
@@ -89,12 +163,15 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
           href={currentPath === '/' ? '#intro' : '/'}
           className="group inline-flex min-h-[44px] shrink-0 items-center gap-2.5 py-1 text-[var(--text-primary)]"
         >
-          <span
+          <img
+            src="/images/brand-mark.webp"
+            alt=""
             aria-hidden="true"
-            className="font-poster inline-flex h-8 w-8 items-center justify-center border border-[var(--accent-fill)] bg-[var(--accent-fill)] text-base text-[var(--accent-contrast)] transition-transform group-hover:-translate-y-0.5"
-          >
-            <span className="poster-slant">Ra</span>
-          </span>
+            width={36}
+            height={36}
+            decoding="async"
+            className="h-9 w-9 shrink-0 object-contain transition-transform group-hover:-translate-y-0.5"
+          />
           <span className="font-poster poster-slant text-lg uppercase">RASHQA</span>
         </a>
 
@@ -137,19 +214,124 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
             type="button"
             onClick={() => triggerLabGateway('vault')}
             aria-label={locale === 'id' ? 'Masuk ke dunia 3D Lab' : 'Enter the 3D Lab world'}
-            className="tactile-lift font-mono-code ml-1 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 text-[11px] font-semibold tracking-wider uppercase text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            className="tactile-lift font-mono-code ml-1 inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3 text-[11px] font-semibold tracking-wider uppercase text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
           >
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
             <span>/lab</span>
           </button>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Zeigarnik Exploration Counter inside SiteHeader */}
+          {currentPath === '/' && (
+            <div ref={explorerRef} className="relative">
+              <button
+                type="button"
+                aria-expanded={explorerOpen}
+                aria-controls="exploration-counter-popover"
+                onClick={() => setExplorerOpen((prev) => !prev)}
+                className="font-mono-code inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold tabular-nums text-[var(--text-primary)] hover:border-[var(--accent)]"
+                title={
+                  locale === 'id'
+                    ? 'Progres eksplorasi halaman'
+                    : 'Page exploration progress'
+                }
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    allExplored ? 'bg-[var(--accent)]' : 'border border-[var(--accent)]'
+                  }`}
+                />
+                <span>
+                  {String(exploredCount).padStart(2, '0')}/{String(totalSections).padStart(2, '0')}
+                </span>
+              </button>
+
+              <AnimatePresence>
+                {explorerOpen && (
+                  <motion.div
+                    id="exploration-counter-popover"
+                    role="region"
+                    aria-label={
+                      locale === 'id' ? 'Daftar bagian halaman' : 'Page sections checklist'
+                    }
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={{ duration: 0.16, ease: 'easeOut' }}
+                    className="closure-frame absolute right-0 mt-2 w-64 border border-[var(--border-strong)] bg-[var(--bg-primary)] p-2.5 shadow-[0_14px_36px_rgba(0,0,0,0.45)]"
+                  >
+                    <div className="mb-1.5 flex items-center justify-between border-b border-[var(--border-subtle)] px-2 pb-2">
+                      <span className="font-mono-code text-[11px] font-semibold uppercase text-[var(--text-muted)]">
+                        {locale === 'id' ? 'Eksplorasi' : 'Explored'}
+                      </span>
+                      <span className="font-mono-code text-[11px] font-semibold tabular-nums text-[var(--accent-ink)]">
+                        {String(exploredCount).padStart(2, '0')}/{String(totalSections).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <ul className="space-y-1">
+                      {navItems.map((item) => {
+                        const visited = visitedSections.includes(item.id);
+                        return (
+                          <li key={item.id}>
+                            <a
+                              href={item.href}
+                              onClick={() => setExplorerOpen(false)}
+                              className="flex min-h-[38px] items-center justify-between gap-2 px-2 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
+                            >
+                              <span className="flex items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className={`inline-flex h-4 w-4 items-center justify-center border text-[10px] font-bold ${
+                                    visited
+                                      ? 'border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-contrast)]'
+                                      : 'border-[var(--border-strong)] text-transparent'
+                                  }`}
+                                >
+                                  ✓
+                                </span>
+                                <span className={visited ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'}>
+                                  {item.label}
+                                </span>
+                              </span>
+                              {!visited && (
+                                <span className="font-mono-code text-[10px] uppercase text-[var(--text-muted)]">
+                                  {locale === 'id' ? 'Lompat' : 'Jump'}
+                                </span>
+                              )}
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <a
+                      href="#iron-hatch"
+                      onClick={() => setExplorerOpen(false)}
+                      className="mt-2 flex min-h-[40px] items-center justify-between border border-[var(--accent-fill)] bg-[var(--accent-fill)] px-3 text-[11px] font-bold tracking-wider uppercase text-[var(--accent-contrast)] hover:opacity-90"
+                    >
+                      <span>
+                        {allExplored
+                          ? locale === 'id'
+                            ? 'Lanjut ke Pintu Besi'
+                            : 'Enter Iron Hatch'
+                          : locale === 'id'
+                            ? 'Akhir: Pintu Besi 3D'
+                            : 'Finale: 3D Iron Hatch'}
+                      </span>
+                      <span className="font-mono-code">/lab</span>
+                    </a>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={toggleLocale}
             aria-label={locale === 'id' ? 'Switch to English' : 'Ganti ke Bahasa Indonesia'}
-            className="tactile-lift font-mono-code inline-flex min-h-[44px] min-w-[48px] cursor-pointer items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
+            className="tactile-lift font-mono-code inline-flex min-h-[44px] min-w-[46px] cursor-pointer items-center justify-center border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]"
           >
             {locale === 'id' ? 'ID' : 'EN'}
           </button>
@@ -232,7 +414,7 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
                   onClick={() => setMenuOpen(false)}
                   className={`font-industrial flex min-h-[44px] items-center justify-between border px-3.5 text-xs font-bold uppercase ${
                     currentPath === '/' && activeSection === item.id
-                      ? 'border-[var(--accent)] bg-[var(--bg-primary)] text-[var(--accent)]'
+                      ? 'border-[var(--accent)] bg-[var(--bg-primary)] text-[var(--accent-ink)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-primary)] text-[var(--text-primary)]'
                   }`}
                 >
@@ -256,7 +438,7 @@ export default function SiteHeader({ currentPath = '/' }: SiteHeaderProps) {
                 className="font-industrial col-span-2 flex min-h-[44px] cursor-pointer items-center justify-between border border-[var(--border-strong)] bg-[var(--bg-primary)] px-3.5 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
               >
                 <span>{locale === 'id' ? 'Masuk ke Lab' : 'Enter the Lab'}</span>
-                <span className="font-mono-code text-[11px] text-[var(--accent)]">/lab</span>
+                <span className="font-mono-code text-[11px] text-[var(--accent-ink)]">/lab</span>
               </button>
             </div>
           </motion.nav>

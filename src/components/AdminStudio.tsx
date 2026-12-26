@@ -84,7 +84,7 @@ const EMPTY_BASEMENT: BasementProfilePayload = {
   hobbies: [],
   favoriteMovies: [],
   playlistTracks: [],
-  hologramCutoutUrl: '/images/lanyard-front-2.png',
+  hologramCutoutUrl: '/images/lanyard-front-2.webp',
   subliminalImageUrl: null,
 };
 
@@ -411,6 +411,8 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     if (!window.confirm(locale === 'id' ? `Hapus item "${label}"?` : `Delete item "${label}"?`)) {
       return;
     }
+    const snapshot = items;
+    setItems((prev) => prev.filter((item) => item.id !== id));
     try {
       const res = await fetch('/api/rashqaaa/items', {
         method: 'DELETE',
@@ -423,7 +425,11 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
       if (itemForm.id === id) setItemForm(EMPTY_ITEM_FORM);
       fetchItems(itemFilter, itemPage);
     } catch (error) {
-      showMessage('error', error instanceof Error ? error.message : 'Delete failed.');
+      setItems(snapshot);
+      showMessage(
+        'error',
+        `${error instanceof Error ? error.message : 'Delete failed.'} Restored item list. Check connection or DB config and retry.`,
+      );
     }
   };
 
@@ -490,6 +496,8 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     if (!window.confirm(locale === 'id' ? `Hapus skill "${name}"?` : `Delete skill "${name}"?`)) {
       return;
     }
+    const snapshot = skills;
+    setSkills((prev) => prev.filter((skill) => skill.id !== id));
     try {
       const res = await fetch('/api/rashqaaa/skills', {
         method: 'DELETE',
@@ -502,7 +510,11 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
       if (skillForm.id === id) setSkillForm(EMPTY_SKILL_FORM);
       fetchSkills();
     } catch (error) {
-      showMessage('error', error instanceof Error ? error.message : 'Delete failed.');
+      setSkills(snapshot);
+      showMessage(
+        'error',
+        `${error instanceof Error ? error.message : 'Delete failed.'} Restored skill list. Check connection or DB config and retry.`,
+      );
     }
   };
 
@@ -607,6 +619,8 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     if (!window.confirm(locale === 'id' ? 'Hapus entri buku tamu ini?' : 'Delete this guestbook entry?')) {
       return;
     }
+    const snapshot = guestbookEntries;
+    setGuestbookEntries((prev) => prev.filter((entry) => entry.id !== id));
     try {
       const res = await fetch('/api/rashqaaa/guestbook', {
         method: 'DELETE',
@@ -615,10 +629,13 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok || !payload?.ok) throw new Error(payload?.message || 'Delete failed.');
-      setGuestbookEntries((prev) => prev.filter((entry) => entry.id !== id));
       showMessage('ok', 'Guestbook entry deleted.');
     } catch (error) {
-      showMessage('error', error instanceof Error ? error.message : 'Delete failed.');
+      setGuestbookEntries(snapshot);
+      showMessage(
+        'error',
+        `${error instanceof Error ? error.message : 'Delete failed.'} Restored guestbook entry. Retry when online.`,
+      );
     }
   };
 
@@ -626,6 +643,8 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     if (!window.confirm(locale === 'id' ? 'Hapus brief proyek ini?' : 'Delete this project inquiry?')) {
       return;
     }
+    const snapshot = inquiries;
+    setInquiries((prev) => prev.filter((row) => row.id !== id));
     try {
       const res = await fetch('/api/rashqaaa/inquiries', {
         method: 'DELETE',
@@ -634,10 +653,13 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok || !payload?.ok) throw new Error(payload?.message || 'Delete failed.');
-      setInquiries((prev) => prev.filter((row) => row.id !== id));
       showMessage('ok', 'Inquiry deleted.');
     } catch (error) {
-      showMessage('error', error instanceof Error ? error.message : 'Delete failed.');
+      setInquiries(snapshot);
+      showMessage(
+        'error',
+        `${error instanceof Error ? error.message : 'Delete failed.'} Restored inquiry row. Retry when online.`,
+      );
     }
   };
 
@@ -675,7 +697,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
         <button
           type="button"
           onClick={handleLogout}
-          className="inline-flex min-h-[44px] cursor-pointer items-center border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+          className="inline-flex min-h-[44px] cursor-pointer items-center border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
         >
           {locale === 'id' ? 'Keluar' : 'Sign Out'}
         </button>
@@ -715,7 +737,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
           role={banner.tone === 'error' ? 'alert' : 'status'}
           className={`flex items-center justify-between gap-4 border px-4 py-3 text-sm ${
             banner.tone === 'error'
-              ? 'border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--accent)]'
+              ? 'border-[var(--accent)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
               : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
           }`}
         >
@@ -731,9 +753,20 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
       )}
 
       {loading && (
-        <p className="text-sm text-[var(--text-muted)]">
-          {locale === 'id' ? 'Memuat data...' : 'Loading...'}
-        </p>
+        <div role="status" aria-label={locale === 'id' ? 'Memuat data' : 'Loading data'} className="space-y-2.5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+          {[0, 1, 2].map((k) => (
+            <div key={k} className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="skeleton-block h-10 w-14 shrink-0" />
+                <div className="space-y-1.5">
+                  <div className="skeleton-block h-3.5 w-40" />
+                  <div className="skeleton-block h-3 w-24" />
+                </div>
+              </div>
+              <div className="skeleton-block h-8 w-20" />
+            </div>
+          ))}
+        </div>
       )}
 
       {activeTab === 'items' && (
@@ -765,9 +798,23 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
             </div>
 
             {items.length === 0 ? (
-              <p className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm text-[var(--text-muted)]">
-                {locale === 'id' ? 'Belum ada item pada filter ini.' : 'No items match this filter.'}
-              </p>
+              <div className="closure-frame flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-sm text-[var(--text-muted)]">
+                <span>
+                  {locale === 'id' ? 'Belum ada item pada filter ini.' : 'No items match this filter.'}
+                </span>
+                {itemFilter !== 'ALL' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setItemFilter('ALL');
+                      setItemPage(1);
+                    }}
+                    className="min-h-[38px] cursor-pointer bg-[var(--accent-fill)] px-3 text-xs font-bold uppercase text-[var(--accent-contrast)]"
+                  >
+                    {locale === 'id' ? 'Tampilkan Semua' : 'Show All'}
+                  </button>
+                )}
+              </div>
             ) : (
               <ul className="divide-y divide-[var(--border-subtle)] border border-[var(--border-strong)] bg-[var(--bg-surface)]">
                 {items.map((item) => (
