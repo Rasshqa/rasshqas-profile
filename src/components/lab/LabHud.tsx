@@ -14,15 +14,17 @@ import {
   getStationsForFloor,
   type StationId,
 } from '../../lib/lab/constants';
+import type { LabWorldContentPayload } from '../../data/portfolio';
 import { useLabStore } from '../../lib/lab/store';
 import { usePreferences } from '../../lib/preferences';
 
 interface LabHudProps {
   onToggleMute: () => void;
   onUserGesture: () => void;
+  labContent?: LabWorldContentPayload;
 }
 
-export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
+export default function LabHud({ onToggleMute, onUserGesture, labContent }: LabHudProps) {
   const { locale, toggleLocale } = usePreferences();
   const isId = locale === 'id';
 
@@ -38,9 +40,17 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
   const [checklistOpen, setChecklistOpen] = useState(false);
 
   const floorMeta = FLOOR_META[floor];
+  const floorBadge =
+    floor === 'L1'
+      ? labContent?.superlabBadge || floorMeta.badge
+      : labContent?.basementBadge || floorMeta.badge;
   const floorStations = getStationsForFloor(floor);
   const visitedCount = floorStations.filter((st) => visitedStations.includes(st.id)).length;
   const nearbyMeta = nearbyStation ? STATIONS_BY_ID[nearbyStation] : null;
+  const getStationLabel = (id: StationId) =>
+    labContent?.stations?.[id]?.label?.[locale] || STATIONS_BY_ID[id].label[locale];
+  const getStationHint = (id: StationId) =>
+    labContent?.stations?.[id]?.actionHint?.[locale] || STATIONS_BY_ID[id].actionHint[locale];
   const showHoverPill = activeStation === null && transition === 'idle' && Boolean(hoveredLabel);
   const showPrompt = nearbyMeta !== null && activeStation === null && transition === 'idle';
   const showTopBar = activeStation === null;
@@ -68,7 +78,7 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
                     floor === 'L1' ? 'bg-[#38BDF8]' : 'bg-[#B3192B]'
                   }`}
                 />
-                <span className="font-mono-code whitespace-nowrap">{floorMeta.badge}</span>
+                <span className="font-mono-code whitespace-nowrap">{floorBadge}</span>
               </div>
 
               {/* Discovery checklist toggle chip */}
@@ -137,7 +147,7 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
                               <LuCheck size={12} aria-hidden="true" />
                             </span>
                             <span className={`truncate font-medium ${visited ? 'text-[#A4ACA9]' : 'text-[#E4E2D0]'}`}>
-                              {st.label[locale]}
+                              {getStationLabel(st.id)}
                             </span>
                           </div>
                           {isElev && (
@@ -237,12 +247,12 @@ export default function LabHud({ onToggleMute, onUserGesture }: LabHudProps) {
             </span>
             <div className="flex flex-col leading-tight">
               <span className="font-semibold text-[#E4E2D0]">
-                {nearbyMeta.label[locale]}
+                {getStationLabel(nearbyMeta.id)}
               </span>
               <span className="text-xs text-[#A4ACA9]">
                 <span className="sm:hidden">{isId ? 'Ketuk Periksa' : 'Tap Inspect'}</span>
                 <span className="hidden sm:inline">{isId ? 'Tekan E atau klik' : 'Press E or click'}</span> ·{' '}
-                {nearbyMeta.actionHint[locale]}
+                {getStationHint(nearbyMeta.id)}
               </span>
             </div>
           </button>

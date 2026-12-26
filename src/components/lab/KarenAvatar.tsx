@@ -18,6 +18,8 @@ interface KarenAvatarProps {
   floor: FloorId;
   poseRef: MutableRefObject<KarenPoseState>;
   stepRef: MutableRefObject<((dt: number) => void) | null>;
+  superlabLabel?: string;
+  basementLabel?: string;
 }
 
 const CASTER_OFFSETS: ReadonlyArray<[number, number]> = [
@@ -37,6 +39,7 @@ function drawKarenScreen(
   time: number,
   speedNorm: number,
   nearby: boolean,
+  customLabel?: string,
 ): void {
   const isBasement = floor === 'B1';
   const bg = isBasement ? '#18080B' : '#051618';
@@ -99,7 +102,11 @@ function drawKarenScreen(
   ctx.fillStyle = dimText;
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
-  ctx.fillText(isBasement ? 'B1 // KAREN-OS' : 'L1 // KAREN-OS', 17, 15);
+  ctx.fillText(
+    customLabel || (isBasement ? 'B1 // KAREN-OS' : 'L1 // KAREN-OS'),
+    17,
+    15,
+  );
 
   ctx.textAlign = 'right';
   const statusLabel = nearby ? 'SCAN' : speedNorm > 0.12 ? 'MOVE' : 'IDLE';
@@ -164,7 +171,13 @@ function drawKarenScreen(
  * Playable Karen-from-SpongeBob inspired rolling CRT computer avatar.
  * Local front faces -Z; rear telemetry panel faces +Z toward the default 3rd-person camera.
  */
-export default function KarenAvatar({ floor, poseRef, stepRef }: KarenAvatarProps) {
+export default function KarenAvatar({
+  floor,
+  poseRef,
+  stepRef,
+  superlabLabel,
+  basementLabel,
+}: KarenAvatarProps) {
   const rootRef = useRef<THREE.Group | null>(null);
   const bodyGroupRef = useRef<THREE.Group | null>(null);
   const neckRef = useRef<THREE.Group | null>(null);
@@ -344,7 +357,14 @@ export default function KarenAvatar({ floor, poseRef, stepRef }: KarenAvatarProp
         accumRef.current += dt;
         if (accumRef.current >= SCREEN_UPDATE_INTERVAL) {
           accumRef.current = 0;
-          drawKarenScreen(screenResource.ctx, floor, timeRef.current, speedNorm, pose.nearby);
+          drawKarenScreen(
+            screenResource.ctx,
+            floor,
+            timeRef.current,
+            speedNorm,
+            pose.nearby,
+            floor === 'B1' ? basementLabel : superlabLabel,
+          );
           screenResource.texture.needsUpdate = true;
         }
       }
@@ -357,7 +377,7 @@ export default function KarenAvatar({ floor, poseRef, stepRef }: KarenAvatarProp
         stepRef.current = null;
       }
     };
-  }, [floor, poseRef, screenResource, stepRef]);
+  }, [floor, poseRef, screenResource, stepRef, superlabLabel, basementLabel]);
 
   return (
     <group ref={rootRef} name="karen-avatar">

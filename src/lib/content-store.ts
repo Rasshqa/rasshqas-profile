@@ -6,6 +6,8 @@ import {
   deriveSkillSymbol,
   type BasementProfilePayload,
   type BookWork,
+  type LabStationKey,
+  type LabWorldContentPayload,
   type PortfolioData,
   type ProfileData,
   type ProjectEntry,
@@ -24,6 +26,7 @@ export const VALID_KEYS: ContentSectionKey[] = [
   'books',
   'records',
   'basement',
+  'lab',
 ];
 
 export const ADMIN_EDITABLE_CONTENT_KEYS: ContentSectionKey[] = [
@@ -32,6 +35,7 @@ export const ADMIN_EDITABLE_CONTENT_KEYS: ContentSectionKey[] = [
   'books',
   'records',
   'basement',
+  'lab',
 ];
 
 export function isValidSectionKey(key: string): key is ContentSectionKey {
@@ -134,6 +138,59 @@ export function sanitizeContentSectionPayload<K extends ContentSectionKey>(
         'basement.subliminalImageUrl',
         strict,
       ),
+    } as PortfolioData[K];
+  }
+
+  if (key === 'lab' && payload && typeof payload === 'object') {
+    const raw = payload as Partial<LabWorldContentPayload>;
+    const defaults = DEFAULT_PORTFOLIO_DATA.lab;
+    const clampStr = (val: unknown, fallback: string, maxLen = 80) => {
+      if (typeof val !== 'string') return fallback;
+      const trimmed = val.trim();
+      return trimmed ? trimmed.slice(0, maxLen) : fallback;
+    };
+    const clampBilingual = (
+      val: unknown,
+      fallback: { id: string; en: string },
+      maxLen = 80,
+    ) => {
+      const obj = val && typeof val === 'object' ? (val as { id?: unknown; en?: unknown }) : {};
+      return {
+        id: clampStr(obj.id, fallback.id, maxLen),
+        en: clampStr(obj.en, fallback.en, maxLen),
+      };
+    };
+
+    const rawStations =
+      raw.stations && typeof raw.stations === 'object'
+        ? (raw.stations as Partial<LabWorldContentPayload['stations']>)
+        : {};
+    const stations = {} as LabWorldContentPayload['stations'];
+    for (const stationKey of Object.keys(defaults.stations) as LabStationKey[]) {
+      const stDef = defaults.stations[stationKey];
+      const stRaw = rawStations[stationKey];
+      stations[stationKey] = {
+        label: clampBilingual(stRaw?.label, stDef.label, 48),
+        actionHint: clampBilingual(stRaw?.actionHint, stDef.actionHint, 72),
+      };
+    }
+
+    return {
+      superlabBadge: clampStr(raw.superlabBadge, defaults.superlabBadge, 32),
+      basementBadge: clampStr(raw.basementBadge, defaults.basementBadge, 32),
+      periodicBoardTitle: clampStr(raw.periodicBoardTitle, defaults.periodicBoardTitle, 48),
+      terminalHeader: clampBilingual(raw.terminalHeader, defaults.terminalHeader, 56),
+      elevatorTitle: clampStr(raw.elevatorTitle, defaults.elevatorTitle, 28),
+      elevatorSubtitle: clampStr(raw.elevatorSubtitle, defaults.elevatorSubtitle, 28),
+      basementNeonTitle: clampStr(raw.basementNeonTitle, defaults.basementNeonTitle, 36),
+      basementNeonSubtitle: clampStr(raw.basementNeonSubtitle, defaults.basementNeonSubtitle, 48),
+      rulesWallTitle: clampBilingual(raw.rulesWallTitle, defaults.rulesWallTitle, 48),
+      arcadeTitle: clampStr(raw.arcadeTitle, defaults.arcadeTitle, 36),
+      arcadeScreenPrompt: clampStr(raw.arcadeScreenPrompt, defaults.arcadeScreenPrompt, 36),
+      heavyBagLabel: clampStr(raw.heavyBagLabel, defaults.heavyBagLabel, 36),
+      karenSuperlabLabel: clampStr(raw.karenSuperlabLabel, defaults.karenSuperlabLabel, 28),
+      karenBasementLabel: clampStr(raw.karenBasementLabel, defaults.karenBasementLabel, 28),
+      stations,
     } as PortfolioData[K];
   }
 
@@ -440,6 +497,7 @@ export async function loadPortfolioData(): Promise<PortfolioData> {
       books: [...DEFAULT_PORTFOLIO_DATA.books],
       records: [...DEFAULT_PORTFOLIO_DATA.records],
       basement: { ...DEFAULT_PORTFOLIO_DATA.basement },
+      lab: { ...DEFAULT_PORTFOLIO_DATA.lab },
     };
 
     for (const row of rows) {

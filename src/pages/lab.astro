@@ -26,6 +26,7 @@ const labData = {
   books: data.books,
   records: data.records,
   basement: data.basement,
+  lab: data.lab,
   skills,
   initialItems: initialItemsResult.items,
   initialItemsTotal: initialItemsResult.total,
@@ -34,7 +35,7 @@ const labData = {
 };
 ---
 
-<BaseLayout title={title} description={description} enableSmoothScroll={false}>
+<BaseLayout title={title} description={description} canonicalPath="/lab" enableSmoothScroll={false}>
   <main id="main-content" class="fixed inset-0 z-50 h-dvh w-screen overflow-hidden bg-[#0B0D0C]">
     <LabExperience client:only="react" data={labData} />
   </main>

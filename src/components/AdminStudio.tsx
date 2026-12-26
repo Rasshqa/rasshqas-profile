@@ -1,15 +1,35 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import type {
-  BasementProfilePayload,
-  GuestbookRecord,
-  ItemType,
-  PortfolioItemRecord,
-  UnifiedSkillRecord,
+import {
+  DEFAULT_LAB_CONTENT,
+  type BasementProfilePayload,
+  type BookWork,
+  type GuestbookRecord,
+  type ItemType,
+  type LabStationKey,
+  type LabWorldContentPayload,
+  type PortfolioItemRecord,
+  type ProfileData,
+  type ServiceItem,
+  type TrackRecordItem,
+  type UnifiedSkillRecord,
 } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
 
 type TabKey = 'items' | 'skills' | 'content' | 'guestbook' | 'inquiries';
-type EditableContentKey = 'profile' | 'services' | 'books' | 'records' | 'basement';
+type EditableContentKey = 'lab' | 'basement' | 'profile' | 'services' | 'books' | 'records';
+
+const LAB_STATION_KEYS: LabStationKey[] = [
+  'reactor',
+  'periodic',
+  'desk',
+  'terminal',
+  'elevator_l1',
+  'elevator_b1',
+  'rules',
+  'retro',
+  'contact',
+  'arcade',
+];
 
 interface InquiryRow {
   id: number;
@@ -145,15 +165,22 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
   const [skillForm, setSkillForm] = useState(EMPTY_SKILL_FORM);
 
   // Content state
-  const [contentKey, setContentKey] = useState<EditableContentKey>('basement');
+  const [contentKey, setContentKey] = useState<EditableContentKey>('lab');
+  const [rawJsonMode, setRawJsonMode] = useState(false);
   const [contentMap, setContentMap] = useState<Record<EditableContentKey, unknown>>({
+    lab: DEFAULT_LAB_CONTENT,
+    basement: EMPTY_BASEMENT,
     profile: {},
     services: [],
     books: [],
     records: [],
-    basement: EMPTY_BASEMENT,
   });
   const [contentJsonText, setContentJsonText] = useState('{}');
+  const [labDraft, setLabDraft] = useState<LabWorldContentPayload>(DEFAULT_LAB_CONTENT);
+  const [profileDraft, setProfileDraft] = useState<ProfileData | null>(null);
+  const [servicesDraft, setServicesDraft] = useState<ServiceItem[]>([]);
+  const [booksDraft, setBooksDraft] = useState<BookWork[]>([]);
+  const [recordsDraft, setRecordsDraft] = useState<TrackRecordItem[]>([]);
   const [basementDraft, setBasementDraft] = useState<BasementProfilePayload>(EMPTY_BASEMENT);
   const [moviesText, setMoviesText] = useState('');
   const [rulesTextId, setRulesTextId] = useState('');
@@ -237,11 +264,27 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
       setDbConnected(Boolean(data.dbConnected));
       const loaded = data.data as Record<EditableContentKey, unknown>;
       setContentMap(loaded);
+      const labLoaded = (loaded.lab as LabWorldContentPayload) || DEFAULT_LAB_CONTENT;
+      setLabDraft({
+        ...DEFAULT_LAB_CONTENT,
+        ...labLoaded,
+        stations: { ...DEFAULT_LAB_CONTENT.stations, ...(labLoaded.stations ?? {}) },
+      });
       const basement = (loaded.basement as BasementProfilePayload) || EMPTY_BASEMENT;
       syncBasementEditors(basement);
-      if (contentKey !== 'basement') {
-        setContentJsonText(JSON.stringify(loaded[contentKey] ?? {}, null, 2));
+      if (loaded.profile && typeof loaded.profile === 'object') {
+        setProfileDraft(loaded.profile as ProfileData);
       }
+      if (Array.isArray(loaded.services)) {
+        setServicesDraft(loaded.services as ServiceItem[]);
+      }
+      if (Array.isArray(loaded.books)) {
+        setBooksDraft(loaded.books as BookWork[]);
+      }
+      if (Array.isArray(loaded.records)) {
+        setRecordsDraft(loaded.records as TrackRecordItem[]);
+      }
+      setContentJsonText(JSON.stringify(loaded[contentKey] ?? {}, null, 2));
     } catch (error) {
       showMessage('error', error instanceof Error ? error.message : 'Failed to load content.');
     } finally {
@@ -299,9 +342,23 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     setContentKey(nextKey);
     if (nextKey === 'basement') {
       syncBasementEditors((contentMap.basement as BasementProfilePayload) || EMPTY_BASEMENT);
-    } else {
-      setContentJsonText(JSON.stringify(contentMap[nextKey] ?? {}, null, 2));
+    } else if (nextKey === 'lab') {
+      const labLoaded = (contentMap.lab as LabWorldContentPayload) || DEFAULT_LAB_CONTENT;
+      setLabDraft({
+        ...DEFAULT_LAB_CONTENT,
+        ...labLoaded,
+        stations: { ...DEFAULT_LAB_CONTENT.stations, ...(labLoaded.stations ?? {}) },
+      });
+    } else if (nextKey === 'profile' && contentMap.profile) {
+      setProfileDraft(contentMap.profile as ProfileData);
+    } else if (nextKey === 'services' && Array.isArray(contentMap.services)) {
+      setServicesDraft(contentMap.services as ServiceItem[]);
+    } else if (nextKey === 'books' && Array.isArray(contentMap.books)) {
+      setBooksDraft(contentMap.books as BookWork[]);
+    } else if (nextKey === 'records' && Array.isArray(contentMap.records)) {
+      setRecordsDraft(contentMap.records as TrackRecordItem[]);
     }
+    setContentJsonText(JSON.stringify(contentMap[nextKey] ?? {}, null, 2));
   };
 
   const handleLogout = async () => {
@@ -547,7 +604,24 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
 
   const handleSaveContent = async () => {
     let payloadToSave: unknown;
-    if (contentKey === 'basement') {
+    if (rawJsonMode) {
+      try {
+        payloadToSave = JSON.parse(contentJsonText);
+      } catch {
+        showMessage('error', 'Invalid JSON syntax. Fix errors before saving.');
+        return;
+      }
+    } else if (contentKey === 'lab') {
+      payloadToSave = labDraft;
+    } else if (contentKey === 'profile' && profileDraft) {
+      payloadToSave = profileDraft;
+    } else if (contentKey === 'services') {
+      payloadToSave = servicesDraft;
+    } else if (contentKey === 'books') {
+      payloadToSave = booksDraft;
+    } else if (contentKey === 'records') {
+      payloadToSave = recordsDraft;
+    } else if (contentKey === 'basement') {
       const idRules = rulesTextId.split('\n').map((s) => s.trim());
       const enRules = rulesTextEn.split('\n').map((s) => s.trim());
       const maxRules = Math.max(idRules.length, enRules.length);
@@ -609,6 +683,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.ok) throw new Error(data?.message || 'Save failed.');
       setContentMap((prev) => ({ ...prev, [contentKey]: payloadToSave }));
+      setContentJsonText(JSON.stringify(payloadToSave, null, 2));
       showMessage('ok', `Saved "${contentKey}" content.`);
     } catch (error) {
       showMessage('error', error instanceof Error ? error.message : 'Save failed.');
@@ -687,8 +762,8 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             {dbConnected
               ? locale === 'id'
-                ? 'Terhubung ke Supabase Postgres.'
-                : 'Connected to Supabase Postgres.'
+                ? 'Terhubung ke database Postgres.'
+                : 'Connected to Postgres database.'
               : locale === 'id'
               ? 'DATABASE_URL belum diatur. Menampilkan data default (baca saja).'
               : 'DATABASE_URL not configured. Showing read-only seed defaults.'}
@@ -731,6 +806,12 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
           );
         })}
       </div>
+
+      <p className="font-mono-code text-[11px] leading-relaxed text-[var(--text-muted)]">
+        {locale === 'id'
+          ? 'Sinkronisasi: Items -> Pro Works + Spiral Reaktor + Meja Eksperimen | Skills -> Keyboard 3D + Papan Periodik | Content: Lab -> label & papan 3D | Content: Basement -> Aturan, Hobi, Film, Playlist, Hologram | Guestbook -> Bilik Kontak B1.'
+          : 'Sync map: Items -> Pro Works + Reactor Spiral + Experiment Desk | Skills -> 3D Keyboard + Periodic Board | Content: Lab -> 3D signs & station labels | Content: Basement -> Rules, Hobbies, Movies, Playlist, Hologram | Guestbook -> B1 Contact Booth.'}
+      </p>
 
       {banner && (
         <div
@@ -1398,27 +1479,234 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
 
       {activeTab === 'content' && (
         <div className="space-y-5">
-          <div className="flex flex-wrap gap-2">
-            {(['basement', 'profile', 'services', 'books', 'records'] as EditableContentKey[]).map(
-              (key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => handleSelectContentSection(key)}
-                  className={`min-h-[38px] cursor-pointer border px-3.5 text-xs font-bold uppercase ${
-                    contentKey === key
-                      ? 'border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-contrast)]'
-                      : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
-                  }`}
-                >
-                  {key}
-                </button>
-              ),
-            )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {(['lab', 'basement', 'profile', 'services', 'books', 'records'] as EditableContentKey[]).map(
+                (key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => handleSelectContentSection(key)}
+                    className={`min-h-[38px] cursor-pointer border px-3.5 text-xs font-bold uppercase ${
+                      contentKey === key
+                        ? 'border-[var(--accent-fill)] bg-[var(--accent-fill)] text-[var(--accent-contrast)]'
+                        : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {key}
+                  </button>
+                ),
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setRawJsonMode((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    const current =
+                      contentKey === 'lab'
+                        ? labDraft
+                        : contentKey === 'basement'
+                          ? basementDraft
+                          : contentKey === 'profile'
+                            ? profileDraft
+                            : contentKey === 'services'
+                              ? servicesDraft
+                              : contentKey === 'books'
+                                ? booksDraft
+                                : recordsDraft;
+                    setContentJsonText(JSON.stringify(current ?? {}, null, 2));
+                  }
+                  return next;
+                });
+              }}
+              className="font-mono-code min-h-[38px] cursor-pointer border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-[11px] font-semibold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+            >
+              {rawJsonMode ? 'Form Mode' : 'Raw JSON'}
+            </button>
           </div>
 
           <div className="space-y-5 border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5">
-            {contentKey === 'basement' ? (
+            {rawJsonMode ? (
+              <div>
+                <label htmlFor="content-json" className={labelClass}>
+                  {contentKey} JSON Payload
+                </label>
+                <textarea
+                  id="content-json"
+                  rows={20}
+                  value={contentJsonText}
+                  onChange={(e) => setContentJsonText(e.target.value)}
+                  className={`${textareaClass} font-mono-code text-xs`}
+                />
+              </div>
+            ) : contentKey === 'lab' ? (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="font-industrial text-sm font-bold uppercase text-[var(--text-primary)]">
+                    {locale === 'id' ? 'Label Lantai & Papan 3D' : 'Floor Badges & 3D Signage'}
+                  </h3>
+                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <label htmlFor="lab-superlab-badge" className={labelClass}>Superlab Badge (L1)</label>
+                      <input id="lab-superlab-badge" type="text" value={labDraft.superlabBadge} onChange={(e) => setLabDraft((p) => ({ ...p, superlabBadge: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-basement-badge" className={labelClass}>Basement Badge (B1)</label>
+                      <input id="lab-basement-badge" type="text" value={labDraft.basementBadge} onChange={(e) => setLabDraft((p) => ({ ...p, basementBadge: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-periodic-title" className={labelClass}>Periodic Board Title</label>
+                      <input id="lab-periodic-title" type="text" value={labDraft.periodicBoardTitle} onChange={(e) => setLabDraft((p) => ({ ...p, periodicBoardTitle: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-term-id" className={labelClass}>Terminal Header (ID)</label>
+                      <input id="lab-term-id" type="text" value={labDraft.terminalHeader.id} onChange={(e) => setLabDraft((p) => ({ ...p, terminalHeader: { ...p.terminalHeader, id: e.target.value } }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-term-en" className={labelClass}>Terminal Header (EN)</label>
+                      <input id="lab-term-en" type="text" value={labDraft.terminalHeader.en} onChange={(e) => setLabDraft((p) => ({ ...p, terminalHeader: { ...p.terminalHeader, en: e.target.value } }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-elev-title" className={labelClass}>Elevator Sign Title</label>
+                      <input id="lab-elev-title" type="text" value={labDraft.elevatorTitle} onChange={(e) => setLabDraft((p) => ({ ...p, elevatorTitle: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-elev-sub" className={labelClass}>Elevator Sign Subtitle</label>
+                      <input id="lab-elev-sub" type="text" value={labDraft.elevatorSubtitle} onChange={(e) => setLabDraft((p) => ({ ...p, elevatorSubtitle: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-neon-title" className={labelClass}>Basement Neon Title</label>
+                      <input id="lab-neon-title" type="text" value={labDraft.basementNeonTitle} onChange={(e) => setLabDraft((p) => ({ ...p, basementNeonTitle: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-neon-sub" className={labelClass}>Basement Neon Subtitle</label>
+                      <input id="lab-neon-sub" type="text" value={labDraft.basementNeonSubtitle} onChange={(e) => setLabDraft((p) => ({ ...p, basementNeonSubtitle: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-rules-id" className={labelClass}>Rules Wall Title (ID)</label>
+                      <input id="lab-rules-id" type="text" value={labDraft.rulesWallTitle.id} onChange={(e) => setLabDraft((p) => ({ ...p, rulesWallTitle: { ...p.rulesWallTitle, id: e.target.value } }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-rules-en" className={labelClass}>Rules Wall Title (EN)</label>
+                      <input id="lab-rules-en" type="text" value={labDraft.rulesWallTitle.en} onChange={(e) => setLabDraft((p) => ({ ...p, rulesWallTitle: { ...p.rulesWallTitle, en: e.target.value } }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-arcade-title" className={labelClass}>Arcade Modal Title</label>
+                      <input id="lab-arcade-title" type="text" value={labDraft.arcadeTitle} onChange={(e) => setLabDraft((p) => ({ ...p, arcadeTitle: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-arcade-prompt" className={labelClass}>Arcade Screen Prompt</label>
+                      <input id="lab-arcade-prompt" type="text" value={labDraft.arcadeScreenPrompt} onChange={(e) => setLabDraft((p) => ({ ...p, arcadeScreenPrompt: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-bag-label" className={labelClass}>Heavy Bag Counter Label</label>
+                      <input id="lab-bag-label" type="text" value={labDraft.heavyBagLabel} onChange={(e) => setLabDraft((p) => ({ ...p, heavyBagLabel: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-karen-l1" className={labelClass}>Karen CRT Label (L1)</label>
+                      <input id="lab-karen-l1" type="text" value={labDraft.karenSuperlabLabel} onChange={(e) => setLabDraft((p) => ({ ...p, karenSuperlabLabel: e.target.value }))} className={inputClass} />
+                    </div>
+                    <div>
+                      <label htmlFor="lab-karen-b1" className={labelClass}>Karen CRT Label (B1)</label>
+                      <input id="lab-karen-b1" type="text" value={labDraft.karenBasementLabel} onChange={(e) => setLabDraft((p) => ({ ...p, karenBasementLabel: e.target.value }))} className={inputClass} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border-t border-[var(--border-subtle)] pt-5">
+                  <h3 className="font-industrial text-sm font-bold uppercase text-[var(--text-primary)]">
+                    {locale === 'id' ? 'Nama & Petunjuk 10 Stasiun (L1 & B1)' : '10 Station Labels & Action Hints (L1 & B1)'}
+                  </h3>
+                  <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {LAB_STATION_KEYS.map((stKey) => {
+                      const st = labDraft.stations[stKey] ?? DEFAULT_LAB_CONTENT.stations[stKey];
+                      return (
+                        <div key={stKey} className="space-y-2 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5">
+                          <p className="font-mono-code text-[11px] font-bold uppercase text-[var(--accent-ink)]">
+                            {stKey}
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              aria-label={`${stKey} label ID`}
+                              placeholder="Label (ID)"
+                              value={st.label.id}
+                              onChange={(e) =>
+                                setLabDraft((p) => ({
+                                  ...p,
+                                  stations: {
+                                    ...p.stations,
+                                    [stKey]: { ...st, label: { ...st.label, id: e.target.value } },
+                                  },
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                            <input
+                              type="text"
+                              aria-label={`${stKey} label EN`}
+                              placeholder="Label (EN)"
+                              value={st.label.en}
+                              onChange={(e) =>
+                                setLabDraft((p) => ({
+                                  ...p,
+                                  stations: {
+                                    ...p.stations,
+                                    [stKey]: { ...st, label: { ...st.label, en: e.target.value } },
+                                  },
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                            <input
+                              type="text"
+                              aria-label={`${stKey} hint ID`}
+                              placeholder="Hint (ID)"
+                              value={st.actionHint.id}
+                              onChange={(e) =>
+                                setLabDraft((p) => ({
+                                  ...p,
+                                  stations: {
+                                    ...p.stations,
+                                    [stKey]: {
+                                      ...st,
+                                      actionHint: { ...st.actionHint, id: e.target.value },
+                                    },
+                                  },
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                            <input
+                              type="text"
+                              aria-label={`${stKey} hint EN`}
+                              placeholder="Hint (EN)"
+                              value={st.actionHint.en}
+                              onChange={(e) =>
+                                setLabDraft((p) => ({
+                                  ...p,
+                                  stations: {
+                                    ...p.stations,
+                                    [stKey]: {
+                                      ...st,
+                                      actionHint: { ...st.actionHint, en: e.target.value },
+                                    },
+                                  },
+                                }))
+                              }
+                              className={inputClass}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : contentKey === 'basement' ? (
               <>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
@@ -1567,44 +1855,224 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                   </div>
                 </div>
               </>
-            ) : (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-3.5">
-                  <div className="space-y-1">
-                    <label htmlFor="asset-uploader" className={labelClass}>
-                      Upload Asset WebP (books / records / profile)
-                    </label>
-                    {lastAssetUrl && (
-                      <p className="font-mono-code break-all text-xs text-[var(--text-muted)]">
-                        {lastAssetUrl}
-                      </p>
-                    )}
-                  </div>
-                  <input
-                    id="asset-uploader"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    disabled={assetUploading}
-                    onChange={(e) => handleContentUpload(e, 'asset', 'generic')}
-                    className="text-xs file:mr-2 file:cursor-pointer file:border file:border-[var(--border-strong)] file:bg-[var(--bg-surface)] file:px-2.5 file:py-1 file:text-xs file:uppercase"
-                  />
+            ) : contentKey === 'profile' && profileDraft ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={labelClass}>Full Name</label>
+                  <input type="text" value={profileDraft.fullName} onChange={(e) => setProfileDraft((p) => (p ? { ...p, fullName: e.target.value } : p))} className={inputClass} />
                 </div>
                 <div>
-                  <label htmlFor="content-json" className={labelClass}>
-                    {contentKey} JSON Payload
-                  </label>
-                  <textarea
-                    id="content-json"
-                    rows={18}
-                    value={contentJsonText}
-                    onChange={(e) => setContentJsonText(e.target.value)}
-                    className={`${textareaClass} font-mono-code text-xs`}
-                  />
+                  <label className={labelClass}>School</label>
+                  <input type="text" value={profileDraft.school} onChange={(e) => setProfileDraft((p) => (p ? { ...p, school: e.target.value } : p))} className={inputClass} />
                 </div>
-              </>
-            )}
+                <div>
+                  <label className={labelClass}>Role (ID)</label>
+                  <input type="text" value={profileDraft.role.id} onChange={(e) => setProfileDraft((p) => (p ? { ...p, role: { ...p.role, id: e.target.value } } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Role (EN)</label>
+                  <input type="text" value={profileDraft.role.en} onChange={(e) => setProfileDraft((p) => (p ? { ...p, role: { ...p.role, en: e.target.value } } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Tagline (ID)</label>
+                  <textarea rows={2} value={profileDraft.tagline.id} onChange={(e) => setProfileDraft((p) => (p ? { ...p, tagline: { ...p.tagline, id: e.target.value } } : p))} className={textareaClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Tagline (EN)</label>
+                  <textarea rows={2} value={profileDraft.tagline.en} onChange={(e) => setProfileDraft((p) => (p ? { ...p, tagline: { ...p.tagline, en: e.target.value } } : p))} className={textareaClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Location (ID)</label>
+                  <input type="text" value={profileDraft.location.id} onChange={(e) => setProfileDraft((p) => (p ? { ...p, location: { ...p.location, id: e.target.value } } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Location (EN)</label>
+                  <input type="text" value={profileDraft.location.en} onChange={(e) => setProfileDraft((p) => (p ? { ...p, location: { ...p.location, en: e.target.value } } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Front Photo 1 URL (Student / Baju Putih)</label>
+                  <input type="text" value={profileDraft.photoFrontDefaultUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoFrontDefaultUrl: e.target.value } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Front Photo 2 URL (Wakil MPK)</label>
+                  <input type="text" value={profileDraft.photoFrontMaskUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoFrontMaskUrl: e.target.value } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Back Photo 1 URL (Developer / Baju Hijau)</label>
+                  <input type="text" value={profileDraft.photoBackDefaultUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoBackDefaultUrl: e.target.value } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Back Photo 2 URL (Engineer / Baju Merah)</label>
+                  <input type="text" value={profileDraft.photoBackMaskUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoBackMaskUrl: e.target.value } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Email</label>
+                  <input type="email" value={profileDraft.contacts.email} onChange={(e) => setProfileDraft((p) => (p ? { ...p, contacts: { ...p.contacts, email: e.target.value } } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>GitHub URL</label>
+                  <input type="text" value={profileDraft.contacts.githubUrl} onChange={(e) => setProfileDraft((p) => (p ? { ...p, contacts: { ...p.contacts, githubUrl: e.target.value } } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>LinkedIn URL</label>
+                  <input type="text" value={profileDraft.contacts.linkedinUrl} onChange={(e) => setProfileDraft((p) => (p ? { ...p, contacts: { ...p.contacts, linkedinUrl: e.target.value } } : p))} className={inputClass} />
+                </div>
+                <div>
+                  <label className={labelClass}>Instagram URL</label>
+                  <input type="text" value={profileDraft.contacts.instagramUrl} onChange={(e) => setProfileDraft((p) => (p ? { ...p, contacts: { ...p.contacts, instagramUrl: e.target.value } } : p))} className={inputClass} />
+                </div>
+              </div>
+            ) : contentKey === 'services' ? (
+              <div className="space-y-4">
+                {servicesDraft.map((srv, idx) => (
+                  <div key={`${srv.code}-${idx}`} className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-code text-xs font-bold text-[var(--accent-ink)]">#{srv.code || idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => setServicesDraft((prev) => prev.filter((_, i) => i !== idx))}
+                        className="cursor-pointer text-xs uppercase text-[var(--accent-ink)] underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <input type="text" placeholder="Code (01)" value={srv.code} onChange={(e) => setServicesDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, code: e.target.value } : it)))} className={inputClass} />
+                      <input type="text" placeholder="Title (ID)" value={srv.title.id} onChange={(e) => setServicesDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, title: { ...it.title, id: e.target.value } } : it)))} className={inputClass} />
+                      <input type="text" placeholder="Title (EN)" value={srv.title.en} onChange={(e) => setServicesDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, title: { ...it.title, en: e.target.value } } : it)))} className={inputClass} />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <textarea rows={2} placeholder="Summary (ID)" value={srv.summary.id} onChange={(e) => setServicesDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, summary: { ...it.summary, id: e.target.value } } : it)))} className={textareaClass} />
+                      <textarea rows={2} placeholder="Summary (EN)" value={srv.summary.en} onChange={(e) => setServicesDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, summary: { ...it.summary, en: e.target.value } } : it)))} className={textareaClass} />
+                    </div>
+                    <input type="text" placeholder="Tags (comma separated)" value={srv.tags.join(', ')} onChange={(e) => setServicesDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) } : it)))} className={inputClass} />
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setServicesDraft((prev) => [
+                      ...prev,
+                      {
+                        code: String(prev.length + 1).padStart(2, '0'),
+                        title: { id: '', en: '' },
+                        summary: { id: '', en: '' },
+                        tags: [],
+                      },
+                    ])
+                  }
+                  className="cursor-pointer border border-[var(--border-strong)] bg-[var(--bg-primary)] px-4 py-2 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  + Add Service
+                </button>
+              </div>
+            ) : contentKey === 'books' ? (
+              <div className="space-y-4">
+                {booksDraft.map((book, idx) => (
+                  <div key={`${book.title}-${idx}`} className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-code text-xs font-bold text-[var(--accent-ink)]">Book {idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => setBooksDraft((prev) => prev.filter((_, i) => i !== idx))}
+                        className="cursor-pointer text-xs uppercase text-[var(--accent-ink)] underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                      <input type="text" placeholder="Title" value={book.title} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, title: e.target.value } : it)))} className={`${inputClass} sm:col-span-2`} />
+                      <input type="text" placeholder="Year" value={book.year} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, year: e.target.value } : it)))} className={inputClass} />
+                      <input type="text" placeholder="Program" value={book.program} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, program: e.target.value } : it)))} className={inputClass} />
+                    </div>
+                    <input type="text" placeholder="Cover URL (optional)" value={book.coverUrl ?? ''} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, coverUrl: e.target.value || undefined } : it)))} className={inputClass} />
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <textarea rows={2} placeholder="Synopsis (ID)" value={book.synopsis.id} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, synopsis: { ...it.synopsis, id: e.target.value } } : it)))} className={textareaClass} />
+                      <textarea rows={2} placeholder="Synopsis (EN)" value={book.synopsis.en} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, synopsis: { ...it.synopsis, en: e.target.value } } : it)))} className={textareaClass} />
+                    </div>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBooksDraft((prev) => [
+                      ...prev,
+                      { title: '', year: String(new Date().getFullYear()), program: 'SABUKU', synopsis: { id: '', en: '' } },
+                    ])
+                  }
+                  className="cursor-pointer border border-[var(--border-strong)] bg-[var(--bg-primary)] px-4 py-2 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  + Add Book
+                </button>
+              </div>
+            ) : contentKey === 'records' ? (
+              <div className="space-y-4">
+                {recordsDraft.map((rec, idx) => (
+                  <div key={`${rec.year}-${idx}`} className="space-y-3 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-code text-xs font-bold text-[var(--accent-ink)]">Record {idx + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => setRecordsDraft((prev) => prev.filter((_, i) => i !== idx))}
+                        className="cursor-pointer text-xs uppercase text-[var(--accent-ink)] underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <input type="text" placeholder="Year" value={rec.year} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, year: e.target.value } : it)))} className={inputClass} />
+                      <select value={rec.category} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, category: e.target.value as TrackRecordItem['category'] } : it)))} className={inputClass}>
+                        <option value="leadership">leadership</option>
+                        <option value="debate">debate</option>
+                        <option value="academic">academic</option>
+                        <option value="speaking">speaking</option>
+                      </select>
+                      <input type="text" placeholder="Doc Link URL (optional)" value={rec.docLinkUrl ?? ''} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, docLinkUrl: e.target.value || undefined } : it)))} className={inputClass} />
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <input type="text" placeholder="Title (ID)" value={rec.title.id} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, title: { ...it.title, id: e.target.value } } : it)))} className={inputClass} />
+                      <input type="text" placeholder="Title (EN)" value={rec.title.en} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, title: { ...it.title, en: e.target.value } } : it)))} className={inputClass} />
+                      <input type="text" placeholder="Organization (ID)" value={rec.organization.id} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, organization: { ...it.organization, id: e.target.value } } : it)))} className={inputClass} />
+                      <input type="text" placeholder="Organization (EN)" value={rec.organization.en} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, organization: { ...it.organization, en: e.target.value } } : it)))} className={inputClass} />
+                    </div>
+                    <input type="text" placeholder="Doc Image URL (optional)" value={rec.docImageUrl ?? ''} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, docImageUrl: e.target.value || undefined } : it)))} className={inputClass} />
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRecordsDraft((prev) => [
+                      ...prev,
+                      {
+                        year: String(new Date().getFullYear()),
+                        category: 'leadership',
+                        title: { id: '', en: '' },
+                        organization: { id: '', en: '' },
+                      },
+                    ])
+                  }
+                  className="cursor-pointer border border-[var(--border-strong)] bg-[var(--bg-primary)] px-4 py-2 text-xs font-bold uppercase text-[var(--text-primary)] hover:border-[var(--accent)]"
+                >
+                  + Add Record
+                </button>
+              </div>
+            ) : null}
 
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+              <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                <label htmlFor="asset-uploader" className="cursor-pointer underline">
+                  Upload WebP asset
+                </label>
+                <input
+                  id="asset-uploader"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={assetUploading}
+                  onChange={(e) => handleContentUpload(e, 'asset', 'generic')}
+                  className="sr-only"
+                />
+                {lastAssetUrl && <span className="font-mono-code break-all">{lastAssetUrl}</span>}
+              </div>
               <button
                 type="button"
                 onClick={handleSaveContent}

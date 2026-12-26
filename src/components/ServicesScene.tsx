@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ServiceItem } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
+import { SEO_FAQS } from '../lib/seo';
 
 interface ServicesSceneProps {
   services: ServiceItem[];
@@ -9,6 +10,7 @@ interface ServicesSceneProps {
 export default function ServicesScene({ services }: ServicesSceneProps) {
   const { locale } = usePreferences();
   const [openCode, setOpenCode] = useState<string>(services[0]?.code ?? '01');
+  const [openFaqIdx, setOpenFaqIdx] = useState<number>(-1);
   const settleTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -48,8 +50,8 @@ export default function ServicesScene({ services }: ServicesSceneProps) {
             </h2>
             <p className="mt-3 text-sm text-[var(--text-muted)]">
               {locale === 'id'
-                ? 'Biaya menyesuaikan kebutuhan proyek, tanpa paket kaku.'
-                : 'Pricing depends on what you need, without fixed packages.'}
+                ? 'Jasa pembuatan aplikasi mobile Flutter, website bisnis, dan sistem backend custom. Biaya menyesuaikan ruang lingkup proyek tanpa paket kaku.'
+                : 'Custom Flutter mobile app development, business websites, and backend systems. Pricing depends on your exact scope without fixed packages.'}
             </p>
             <a
               href="#contact"
@@ -123,6 +125,62 @@ export default function ServicesScene({ services }: ServicesSceneProps) {
                   </div>
                 );
               })}
+            </div>
+
+            <div className="mt-10 border-t border-[var(--border-subtle)] pt-6">
+              <h3 className="font-industrial text-base font-bold uppercase text-[var(--text-primary)]">
+                {locale === 'id'
+                  ? 'Pertanyaan Umum Jasa Pembuatan Aplikasi'
+                  : 'Frequently Asked Questions'}
+              </h3>
+              <div
+                className="mt-3 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]"
+                style={{ overflowAnchor: 'none' }}
+              >
+                {SEO_FAQS.map((faq, idx) => {
+                  const faqOpen = openFaqIdx === idx;
+                  const faqPanelId = `faq-panel-${idx}`;
+                  return (
+                    <div key={faq.question.en}>
+                      <button
+                        type="button"
+                        aria-expanded={faqOpen}
+                        aria-controls={faqPanelId}
+                        onClick={() => {
+                          setOpenFaqIdx(faqOpen ? -1 : idx);
+                          if (settleTimerRef.current !== null) {
+                            window.clearTimeout(settleTimerRef.current);
+                          }
+                          settleTimerRef.current = window.setTimeout(() => {
+                            settleTimerRef.current = null;
+                            window.dispatchEvent(new CustomEvent('rashqa:layout-settled'));
+                          }, 230);
+                        }}
+                        className="flex min-h-[48px] w-full cursor-pointer items-center justify-between gap-4 py-3 text-left text-sm font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--accent-ink)]"
+                      >
+                        <span>{faq.question[locale]}</span>
+                        <span aria-hidden="true" className="font-mono-code shrink-0 text-xs text-[var(--accent-ink)]">
+                          {faqOpen ? '-' : '+'}
+                        </span>
+                      </button>
+                      <div
+                        id={faqPanelId}
+                        role="region"
+                        aria-hidden={!faqOpen}
+                        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                          faqOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                        }`}
+                      >
+                        <div className="overflow-hidden">
+                          <p className="pb-4 text-sm leading-relaxed text-[var(--text-muted)]">
+                            {faq.answer[locale]}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

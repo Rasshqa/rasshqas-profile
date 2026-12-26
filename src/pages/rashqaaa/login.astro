@@ -13,7 +13,7 @@ if (isAdminAuthenticated(Astro.cookies)) {
 const { configured, usingDefaultPassword } = getAdminConfig();
 ---
 
-<BaseLayout title="Sign In | Admin Studio" description="Protected owner sign-in.">
+<BaseLayout title="Sign In | Admin Studio" description="Protected owner sign-in." noindex={true} enableSmoothScroll={false}>
   <SiteHeader client:load currentPath="/rashqaaa" />
   <main id="main-content" class="mx-auto max-w-md px-4 py-16 sm:px-6">
     <AdminLoginForm

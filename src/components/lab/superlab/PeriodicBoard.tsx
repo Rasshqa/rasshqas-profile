@@ -7,6 +7,7 @@ import { loadReactIconImage } from '../../../lib/tech-icons';
 
 export interface PeriodicBoardProps {
   skills: UnifiedSkillRecord[];
+  title?: string;
 }
 
 const SUPERLAB_CYAN = '#38BDF8';
@@ -15,6 +16,7 @@ function drawPeriodicBoardCanvas(
   ctx: CanvasRenderingContext2D,
   skills: UnifiedSkillRecord[],
   loadedIcons?: Map<string, HTMLImageElement | null>,
+  title = 'STACK & LANGUAGES',
 ): void {
   // Background plate
   ctx.fillStyle = '#0D1417';
@@ -40,7 +42,7 @@ function drawPeriodicBoardCanvas(
   ctx.textAlign = 'left';
   ctx.fillStyle = '#E7F0F3';
   ctx.font = '700 42px "Chakra Petch", sans-serif';
-  ctx.fillText('STACK & LANGUAGES', 138, 83);
+  ctx.fillText(title, 138, 83);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#9FB1B8';
@@ -123,7 +125,7 @@ function drawPeriodicBoardCanvas(
   });
 }
 
-export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
+export default function PeriodicBoard({ skills, title }: PeriodicBoardProps) {
   const { locale } = usePreferences();
   const enterStation = useLabStore((s) => s.enterStation);
   const setHoveredLabel = useLabStore((s) => s.setHoveredLabel);
@@ -137,7 +139,7 @@ export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    drawPeriodicBoardCanvas(ctx, skills);
+    drawPeriodicBoardCanvas(ctx, skills, undefined, title);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -145,7 +147,7 @@ export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
     texture.magFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
     return { canvas, ctx, texture };
-  }, [skills]);
+  }, [skills, title]);
 
   // Hydrate official react-icons SVG logos onto the 3D board texture asynchronously
   useEffect(() => {
@@ -160,7 +162,7 @@ export default function PeriodicBoard({ skills }: PeriodicBoardProps) {
     ).then((entries) => {
       if (cancelled) return;
       const loadedMap = new Map<string, HTMLImageElement | null>(entries);
-      drawPeriodicBoardCanvas(boardBundle.ctx, skills, loadedMap);
+      drawPeriodicBoardCanvas(boardBundle.ctx, skills, loadedMap, title);
       boardBundle.texture.needsUpdate = true;
     });
 

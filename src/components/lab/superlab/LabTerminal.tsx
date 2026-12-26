@@ -7,12 +7,14 @@ import { usePreferences } from '../../../lib/preferences';
 export interface LabTerminalProps {
   records: TrackRecordItem[];
   books: BookWork[];
+  header?: { id: string; en: string };
 }
 
 function createTerminalScreenTexture(
   records: TrackRecordItem[],
   books: BookWork[],
   locale: 'en' | 'id',
+  header?: { id: string; en: string },
 ): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
 
@@ -34,7 +36,11 @@ function createTerminalScreenTexture(
   ctx.fillStyle = '#38BDF8';
   ctx.font = '700 22px "JetBrains Mono", monospace';
   ctx.textBaseline = 'middle';
-  ctx.fillText(locale === 'id' ? 'TERMINAL LAB // ARSIP' : 'LAB TERMINAL // DOSSIER', 24, 26);
+  ctx.fillText(
+    header?.[locale] || (locale === 'id' ? 'TERMINAL LAB // ARSIP' : 'LAB TERMINAL // DOSSIER'),
+    24,
+    26,
+  );
 
   // Summary counts
   ctx.fillStyle = '#E6F4F9';
@@ -83,14 +89,14 @@ function createTerminalScreenTexture(
   return texture;
 }
 
-export default function LabTerminal({ records, books }: LabTerminalProps) {
+export default function LabTerminal({ records, books, header }: LabTerminalProps) {
   const { locale } = usePreferences();
   const enterStation = useLabStore((s) => s.enterStation);
   const setHoveredLabel = useLabStore((s) => s.setHoveredLabel);
 
   const screenTexture = useMemo(
-    () => createTerminalScreenTexture(records, books, locale),
-    [records, books, locale],
+    () => createTerminalScreenTexture(records, books, locale, header),
+    [records, books, locale, header],
   );
 
   useEffect(() => {

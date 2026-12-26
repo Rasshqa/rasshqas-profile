@@ -13,14 +13,26 @@ import LabGateways from '../components/LabGateways';
 import { loadPortfolioData } from '../lib/content-store';
 import { listAllItems } from '../lib/items-store';
 import { listSkills } from '../lib/skills-store';
+import { buildHomeJsonLd } from '../lib/seo';
 
 export const prerender = false;
 
+const locale = Astro.locals.locale ?? 'en';
 const [data, items, skills] = await Promise.all([
   loadPortfolioData(),
   listAllItems(),
   listSkills(),
 ]);
+
+const pageTitle =
+  locale === 'id'
+    ? 'Rashqa Andrean Fitrah Sulaeman | Jasa Pembuatan Aplikasi & Website'
+    : 'Rashqa Andrean Fitrah Sulaeman | Full Stack & Mobile App Developer';
+const pageDescription =
+  locale === 'id'
+    ? 'Portofolio Rashqa Andrean Fitrah Sulaeman (Rasshqa), Full Stack & Flutter Developer dari Cianjur. Melayani jasa pembuatan aplikasi Android/Flutter, website bisnis, sistem sekolah, dan backend API di seluruh Indonesia.'
+    : 'Portfolio of Rashqa Andrean Fitrah Sulaeman (Rasshqa), Full Stack & Flutter Developer in Indonesia offering custom mobile app development (jasa pembuatan aplikasi), websites, and backend systems.';
+const jsonLd = buildHomeJsonLd({ ...data, skills: data.skills }, items, locale);
 
 const publicImg = (filename: string) =>
   existsSync(fileURLToPath(new URL(`../../public/images/${filename}`, import.meta.url)));
@@ -33,7 +45,12 @@ for (const book of data.books) {
 }
 ---
 
-<BaseLayout>
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalPath="/"
+  jsonLd={jsonLd}
+>
   <SiteHeader client:load currentPath="/" />
   <main id="main-content">
     <HeroScene client:load profile={data.profile} />

@@ -128,6 +128,41 @@ export interface GuestbookRecord {
   createdAt: Date;
 }
 
+export type LabStationKey =
+  | 'reactor'
+  | 'periodic'
+  | 'desk'
+  | 'terminal'
+  | 'elevator_l1'
+  | 'elevator_b1'
+  | 'rules'
+  | 'retro'
+  | 'contact'
+  | 'arcade';
+
+export interface LabStationTextOverride {
+  label: BilingualText;
+  actionHint: BilingualText;
+}
+
+export interface LabWorldContentPayload {
+  superlabBadge: string;
+  basementBadge: string;
+  periodicBoardTitle: string;
+  terminalHeader: BilingualText;
+  elevatorTitle: string;
+  elevatorSubtitle: string;
+  basementNeonTitle: string;
+  basementNeonSubtitle: string;
+  rulesWallTitle: BilingualText;
+  arcadeTitle: string;
+  arcadeScreenPrompt: string;
+  heavyBagLabel: string;
+  karenSuperlabLabel: string;
+  karenBasementLabel: string;
+  stations: Record<LabStationKey, LabStationTextOverride>;
+}
+
 export interface BasementProfilePayload {
   bioPersonal: BilingualText;
   rules: BilingualText[];
@@ -146,6 +181,7 @@ export interface PortfolioData {
   books: BookWork[];
   records: TrackRecordItem[];
   basement: BasementProfilePayload;
+  lab: LabWorldContentPayload;
 }
 
 export const PROFILE: ProfileData = {
@@ -754,6 +790,71 @@ export const DEFAULT_BASEMENT_PROFILE: BasementProfilePayload = {
   subliminalImageUrl: null,
 };
 
+export const DEFAULT_LAB_CONTENT: LabWorldContentPayload = {
+  superlabBadge: 'L1 - SUPERLAB',
+  basementBadge: 'B1 - BASEMENT',
+  periodicBoardTitle: 'STACK & LANGUAGES',
+  terminalHeader: {
+    id: 'TERMINAL LAB // ARSIP',
+    en: 'LAB TERMINAL // DOSSIER',
+  },
+  elevatorTitle: 'BASEMENT',
+  elevatorSubtitle: 'ELEVATOR',
+  basementNeonTitle: 'PAPER ST. SOAP',
+  basementNeonSubtitle: 'B1 // FIGHT CLUB BASEMENT',
+  rulesWallTitle: {
+    id: 'ATURAN FIGHT CLUB',
+    en: 'FIGHT CLUB RULES',
+  },
+  arcadeTitle: 'Soap Breaker',
+  arcadeScreenPrompt: 'PLAY SOAP BREAKER',
+  heavyBagLabel: 'HEAVY BAG HITS',
+  karenSuperlabLabel: 'L1 // KAREN-OS',
+  karenBasementLabel: 'B1 // KAREN-OS',
+  stations: {
+    reactor: {
+      label: { en: 'Reactor Core', id: 'Inti Reaktor' },
+      actionHint: { en: 'Enter Focus Mode', id: 'Masuk Mode Fokus' },
+    },
+    periodic: {
+      label: { en: 'Periodic Board', id: 'Papan Periodik' },
+      actionHint: { en: 'Inspect skills', id: 'Lihat keahlian' },
+    },
+    desk: {
+      label: { en: 'Experiment Desk', id: 'Meja Eksperimen' },
+      actionHint: { en: 'Inspect featured work', id: 'Lihat karya unggulan' },
+    },
+    terminal: {
+      label: { en: 'Lab Terminal', id: 'Terminal Lab' },
+      actionHint: { en: 'Read dossier & books', id: 'Baca rekam jejak & buku' },
+    },
+    elevator_l1: {
+      label: { en: 'Industrial Elevator', id: 'Lift Industri' },
+      actionHint: { en: 'Go to B1 - Basement', id: 'Turun ke B1 - Basement' },
+    },
+    elevator_b1: {
+      label: { en: 'Industrial Elevator', id: 'Lift Industri' },
+      actionHint: { en: 'Return to L1 - Superlab', id: 'Naik ke L1 - Superlab' },
+    },
+    rules: {
+      label: { en: 'Rules Wall', id: 'Dinding Aturan' },
+      actionHint: { en: 'Read bio & rules', id: 'Baca bio & aturan' },
+    },
+    retro: {
+      label: { en: 'Retro Corner', id: 'Sudut Retro' },
+      actionHint: { en: 'Inspect hobbies & media', id: 'Lihat hobi & media' },
+    },
+    contact: {
+      label: { en: 'Contact Booth', id: 'Bilik Kontak' },
+      actionHint: { en: 'Links, brief & guestbook', id: 'Tautan, brief & buku tamu' },
+    },
+    arcade: {
+      label: { en: 'Arcade Cabinet', id: 'Mesin Arkade' },
+      actionHint: { en: 'Play Soap Breaker', id: 'Main Soap Breaker' },
+    },
+  },
+};
+
 const SKILL_SYMBOL_MAP: Record<string, string> = {
   js: 'Js',
   ts: 'Ts',
@@ -1028,4 +1129,5 @@ export const DEFAULT_PORTFOLIO_DATA: PortfolioData = {
   books: BOOKS,
   records: TRACK_RECORD,
   basement: DEFAULT_BASEMENT_PROFILE,
+  lab: DEFAULT_LAB_CONTENT,
 };

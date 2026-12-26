@@ -31,6 +31,7 @@ export const GET: APIRoute = async ({ cookies }) => {
         books: data.books,
         records: data.records,
         basement: data.basement,
+        lab: data.lab,
       },
     }),
     { status: 200, headers: { 'Content-Type': 'application/json' } },
@@ -46,7 +47,7 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
     return new Response(
       JSON.stringify({
         ok: false,
-        message: 'Section key must be one of profile, services, books, records, basement.',
+        message: 'Section key must be one of profile, services, books, records, basement, lab.',
       }),
       { status: 400, headers: { 'Content-Type': 'application/json' } },
     );

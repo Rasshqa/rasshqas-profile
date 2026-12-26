@@ -195,5 +195,24 @@ describe('public APIs and filtering helpers', () => {
     );
     expect(relaxed[0].docLinkUrl).toBeUndefined();
     expect(relaxed[0].docImageUrl).toBeUndefined();
+
+    const labSanitized = sanitizeContentSectionPayload(
+      'lab',
+      {
+        superlabBadge: '  L1 - LAB UTAMA  ',
+        basementNeonTitle: 'RASHQA BASEMENT',
+        stations: {
+          arcade: {
+            label: { id: 'Mesin Game', en: 'Arcade' },
+            actionHint: { id: 'Main sekarang', en: 'Play now' },
+          },
+        },
+      },
+      { strict: true },
+    );
+    expect(labSanitized.superlabBadge).toBe('L1 - LAB UTAMA');
+    expect(labSanitized.basementNeonTitle).toBe('RASHQA BASEMENT');
+    expect(labSanitized.stations.arcade.label.id).toBe('Mesin Game');
+    expect(labSanitized.stations.reactor.label.en).toBe('Reactor Core');
   });
 });

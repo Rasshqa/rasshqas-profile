@@ -67,9 +67,16 @@ function computeDesiredThirdPersonCamera(
 interface PlayerCameraRigProps {
   floor: FloorId;
   inputRef: MutableRefObject<LabInputState>;
+  superlabLabel?: string;
+  basementLabel?: string;
 }
 
-function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
+function PlayerCameraRig({
+  floor,
+  inputRef,
+  superlabLabel,
+  basementLabel,
+}: PlayerCameraRigProps) {
   const { camera } = useThree();
   const posRef = useRef({ ...SPAWN_POINTS[floor].position });
   const followPosRef = useRef({ ...SPAWN_POINTS[floor].position });
@@ -447,7 +454,15 @@ function PlayerCameraRig({ floor, inputRef }: PlayerCameraRigProps) {
     camera.lookAt(camLookRef.current);
   });
 
-  return <KarenAvatar floor={floor} poseRef={poseRef} stepRef={karenStepRef} />;
+  return (
+    <KarenAvatar
+      floor={floor}
+      poseRef={poseRef}
+      stepRef={karenStepRef}
+      superlabLabel={superlabLabel}
+      basementLabel={basementLabel}
+    />
+  );
 }
 
 export default function LabCanvas({
@@ -550,7 +565,12 @@ export default function LabCanvas({
           };
         }}
       >
-        <PlayerCameraRig floor={floor} inputRef={inputRef} />
+        <PlayerCameraRig
+          floor={floor}
+          inputRef={inputRef}
+          superlabLabel={data.lab?.karenSuperlabLabel}
+          basementLabel={data.lab?.karenBasementLabel}
+        />
         {floor === 'L1' ? <SuperlabFloor data={data} /> : <BasementFloor data={data} />}
       </Canvas>
     </div>

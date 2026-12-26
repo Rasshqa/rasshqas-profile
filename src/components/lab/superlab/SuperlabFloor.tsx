@@ -203,7 +203,10 @@ function createDustPointsGeometry(): THREE.BufferGeometry {
   return geom;
 }
 
-function createElevatorSignTexture(): THREE.CanvasTexture | null {
+function createElevatorSignTexture(
+  title = 'BASEMENT',
+  subtitle = 'ELEVATOR',
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -226,10 +229,10 @@ function createElevatorSignTexture(): THREE.CanvasTexture | null {
   ctx.fillStyle = '#E4E2D0';
   ctx.font = '700 34px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText('BASEMENT', 248, 78);
+  ctx.fillText(title, 248, 78);
   ctx.fillStyle = '#A4ACA9';
   ctx.font = '600 22px "JetBrains Mono", monospace';
-  ctx.fillText('ELEVATOR', 248, 122);
+  ctx.fillText(subtitle, 248, 122);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -237,11 +240,17 @@ function createElevatorSignTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-function IndustrialElevatorFacade() {
+function IndustrialElevatorFacade({
+  title,
+  subtitle,
+}: {
+  title?: string;
+  subtitle?: string;
+}) {
   const { locale } = usePreferences();
   const startElevatorTransition = useLabStore((s) => s.startElevatorTransition);
   const setHoveredLabel = useLabStore((s) => s.setHoveredLabel);
-  const signTex = useMemo(() => createElevatorSignTexture(), []);
+  const signTex = useMemo(() => createElevatorSignTexture(title, subtitle), [title, subtitle]);
 
   useEffect(() => {
     return () => {
@@ -823,10 +832,17 @@ export default function SuperlabFloor({ data }: SuperlabFloorProps) {
         initialTotal={initialTotal}
         initialTotalPages={initialTotalPages}
       />
-      <PeriodicBoard skills={skills} />
+      <PeriodicBoard skills={skills} title={data?.lab?.periodicBoardTitle} />
       <ExperimentDesk items={featuredProjects} />
-      <LabTerminal records={records} books={books} />
-      <IndustrialElevatorFacade />
+      <LabTerminal
+        records={records}
+        books={books}
+        header={data?.lab?.terminalHeader}
+      />
+      <IndustrialElevatorFacade
+        title={data?.lab?.elevatorTitle}
+        subtitle={data?.lab?.elevatorSubtitle}
+      />
     </group>
   );
 }

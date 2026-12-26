@@ -147,6 +147,7 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
 function createRulesWallTexture(
   rules: BilingualText[],
   locale: Locale,
+  heading?: string,
 ): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const isId = locale === 'id';
@@ -182,7 +183,7 @@ function createRulesWallTexture(
 
   ctx.fillStyle = '#E4E2D0';
   ctx.font = '700 46px "Chakra Petch", sans-serif';
-  ctx.fillText(isId ? 'ATURAN FIGHT CLUB' : 'FIGHT CLUB RULES', 88, 96);
+  ctx.fillText(heading || (isId ? 'ATURAN FIGHT CLUB' : 'FIGHT CLUB RULES'), 88, 96);
 
   ctx.strokeStyle = 'rgba(228, 226, 208, 0.25)';
   ctx.lineWidth = 2;
@@ -354,7 +355,10 @@ function createCrtScreenTexture(channel = 1): THREE.CanvasTexture | null {
   return tex;
 }
 
-function createNeonSignTexture(): THREE.CanvasTexture | null {
+function createNeonSignTexture(
+  title = 'PAPER ST. SOAP',
+  subtitle = 'B1 // FIGHT CLUB BASEMENT',
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -372,18 +376,18 @@ function createNeonSignTexture(): THREE.CanvasTexture | null {
   ctx.font = '700 56px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('PAPER ST. SOAP', 256, 68);
+  ctx.fillText(title, 256, 68);
   ctx.shadowBlur = 6;
   ctx.font = '600 20px "JetBrains Mono", monospace';
   ctx.fillStyle = '#E4E2D0';
-  ctx.fillText('B1 // FIGHT CLUB BASEMENT', 256, 122);
+  ctx.fillText(subtitle, 256, 122);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createArcadeScreenTexture(): THREE.CanvasTexture | null {
+function createArcadeScreenTexture(prompt = 'PLAY SOAP BREAKER'): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -408,14 +412,14 @@ function createArcadeScreenTexture(): THREE.CanvasTexture | null {
   ctx.fillStyle = '#E4E2D0';
   ctx.font = '700 18px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('PLAY SOAP BREAKER', 128, 244);
+  ctx.fillText(prompt, 128, 244);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createHitCounterTexture(hits: number): THREE.CanvasTexture | null {
+function createHitCounterTexture(hits: number, label = 'HEAVY BAG HITS'): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -430,7 +434,7 @@ function createHitCounterTexture(hits: number): THREE.CanvasTexture | null {
   ctx.fillStyle = '#a4aca9';
   ctx.font = '600 18px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('HEAVY BAG HITS', 128, 40);
+  ctx.fillText(label, 128, 40);
   ctx.fillStyle = '#F5F3E6';
   ctx.font = '700 50px "JetBrains Mono", monospace';
   ctx.fillText(String(hits).padStart(2, '0'), 128, 92);
@@ -493,15 +497,31 @@ export default function BasementFloor({ data }: BasementFloorProps) {
 
   const floorTex = useMemo(() => createConcreteFloorTexture(), []);
   const wallTex = useMemo(() => createConcreteWallTexture(), []);
-  const rulesTex = useMemo(() => createRulesWallTexture(rules, locale), [rules, locale]);
+  const rulesTex = useMemo(
+    () => createRulesWallTexture(rules, locale, data?.lab?.rulesWallTitle?.[locale]),
+    [rules, locale, data?.lab?.rulesWallTitle],
+  );
   const crtTex = useMemo(() => createCrtScreenTexture(crtChannel), [crtChannel]);
   const elevatorLedTex = useMemo(() => createElevatorLedTexture('L1'), []);
   const aoTex = useMemo(() => createBasementAoTexture(), []);
   const moteTex = useMemo(() => createSoftMoteTexture(), []);
   const dustGeom = useMemo(() => createBasementDustGeometry(), []);
-  const neonTex = useMemo(() => createNeonSignTexture(), []);
-  const arcadeTex = useMemo(() => createArcadeScreenTexture(), []);
-  const hitTex = useMemo(() => createHitCounterTexture(bagHits), [bagHits]);
+  const neonTex = useMemo(
+    () =>
+      createNeonSignTexture(
+        data?.lab?.basementNeonTitle,
+        data?.lab?.basementNeonSubtitle,
+      ),
+    [data?.lab?.basementNeonTitle, data?.lab?.basementNeonSubtitle],
+  );
+  const arcadeTex = useMemo(
+    () => createArcadeScreenTexture(data?.lab?.arcadeScreenPrompt),
+    [data?.lab?.arcadeScreenPrompt],
+  );
+  const hitTex = useMemo(
+    () => createHitCounterTexture(bagHits, data?.lab?.heavyBagLabel),
+    [bagHits, data?.lab?.heavyBagLabel],
+  );
 
   useEffect(() => () => floorTex?.dispose(), [floorTex]);
   useEffect(() => () => wallTex?.dispose(), [wallTex]);

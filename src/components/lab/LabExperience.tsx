@@ -25,6 +25,7 @@ export interface LabWorldData {
   books: BookWork[];
   records: TrackRecordItem[];
   basement: BasementProfilePayload;
+  lab?: import('../../data/portfolio').LabWorldContentPayload;
   skills: UnifiedSkillRecord[];
   initialItems: PortfolioItemRecord[];
   initialItemsTotal: number;
@@ -181,7 +182,11 @@ export default function LabExperience({ data }: LabExperienceProps) {
         onUserGesture={handleUserGesture}
       />
 
-      <LabHud onToggleMute={handleToggleMute} onUserGesture={handleUserGesture} />
+      <LabHud
+        onToggleMute={handleToggleMute}
+        onUserGesture={handleUserGesture}
+        labContent={data.lab}
+      />
 
       <LabControls
         inputRef={inputRef}

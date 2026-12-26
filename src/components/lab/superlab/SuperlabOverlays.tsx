@@ -930,7 +930,7 @@ export default function SuperlabOverlays({
 
       {activeStation === 'periodic' && meta && (
         <StationModalShell
-          label={meta.label[locale]}
+          label={data?.lab?.stations?.periodic?.label?.[locale] || meta.label[locale]}
           onClose={onClose}
           maxWidthClass="max-w-5xl"
           paused={Boolean(selectedItem)}
@@ -941,7 +941,7 @@ export default function SuperlabOverlays({
 
       {activeStation === 'desk' && meta && (
         <StationModalShell
-          label={meta.label[locale]}
+          label={data?.lab?.stations?.desk?.label?.[locale] || meta.label[locale]}
           onClose={onClose}
           maxWidthClass="max-w-3xl"
           paused={Boolean(selectedItem)}
@@ -959,7 +959,7 @@ export default function SuperlabOverlays({
 
       {activeStation === 'terminal' && meta && (
         <StationModalShell
-          label={meta.label[locale]}
+          label={data?.lab?.stations?.terminal?.label?.[locale] || meta.label[locale]}
           onClose={onClose}
           maxWidthClass="max-w-4xl"
           paused={Boolean(selectedItem)}

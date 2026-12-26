@@ -1061,7 +1061,7 @@ export default function BasementOverlays({
   if (activeStation === 'arcade') {
     return (
       <ModalShell
-        title="Soap Breaker"
+        title={data?.lab?.arcadeTitle || 'Soap Breaker'}
         accentColor="#B3192B"
         onClose={onClose}
         closeLabel={closeLabel}

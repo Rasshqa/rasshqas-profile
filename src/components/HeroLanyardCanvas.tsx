@@ -310,7 +310,7 @@ function HeroLanyardRig({
     () =>
       createLanyardFaceTexture(profile, frontImg1, {
         variant: 'noir',
-        heading: 'DEVELOPER',
+        heading: 'STUDENT',
         sublabel: 'SIDE A // ID PORTRAIT',
         verticalAlign: 0.45,
       }),
@@ -332,7 +332,7 @@ function HeroLanyardRig({
     () =>
       createLanyardFaceTexture(profile, backImg1, {
         variant: 'noir',
-        heading: 'NARRATOR',
+        heading: 'DEVELOPER',
         sublabel: 'SIDE B // BACK PASS',
         verticalAlign: 0.62,
       }),
@@ -343,7 +343,7 @@ function HeroLanyardRig({
     () =>
       createLanyardFaceTexture(profile, backImg2, {
         variant: 'maroon',
-        heading: 'STUDENT',
+        heading: 'ENGINEER',
         sublabel: 'SIDE B // ALTER MASK',
         verticalAlign: 0.62,
       }),
