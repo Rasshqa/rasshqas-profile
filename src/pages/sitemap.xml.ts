@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { SITE_URL } from '../lib/seo';
 
-export const prerender = false;
+export const prerender = true;
 
 const ROUTES = [
   { path: '/', changefreq: 'weekly', priority: '1.0' },

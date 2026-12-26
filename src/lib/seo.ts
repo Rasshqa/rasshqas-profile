@@ -1,6 +1,6 @@
 import type { Locale, PortfolioData, PortfolioItemRecord } from '../data/portfolio';
 
-export const SITE_URL = 'https://rasshqa.my.id';
+export const SITE_URL = 'https://www.rasshqa.my.id';
 export const DEFAULT_OG_IMAGE = '/images/og-cover.png';
 
 export interface SeoFaqItem {

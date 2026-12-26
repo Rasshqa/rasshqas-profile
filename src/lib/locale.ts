@@ -118,6 +118,8 @@ export function buildLocaleCookie(locale: Locale): string {
   return `${LOCALE_COOKIE_NAME}=${locale}; Path=/; Max-Age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax`;
 }
 
+const STATELESS_CRAWLER_PATHS = new Set(['/sitemap.xml', '/robots.txt']);
+
 export async function handleLocaleMiddleware(
   context: { request: Request; locals: { locale?: Locale } },
   next: () => Response | Promise<Response>,
@@ -127,6 +129,16 @@ export async function handleLocaleMiddleware(
 
   const response = await next();
   if (!shouldSetCookie) {
+    return response;
+  }
+
+  let pathname = '';
+  try {
+    pathname = new URL(context.request.url).pathname;
+  } catch {
+    pathname = '';
+  }
+  if (STATELESS_CRAWLER_PATHS.has(pathname)) {
     return response;
   }
 

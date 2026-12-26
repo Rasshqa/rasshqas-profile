@@ -276,4 +276,21 @@ describe('locale helpers and handleLocaleMiddleware', () => {
     expect(parseAcceptLanguage(undefined)).toBe('en');
     expect(resolveRequestLocale(req)).toEqual({ locale: 'en', shouldSetCookie: true });
   });
+
+  it('18. skips Set-Cookie header on /sitemap.xml and /robots.txt crawler endpoints', async () => {
+    for (const path of ['/sitemap.xml', '/robots.txt']) {
+      const locals: { locale?: Locale } = {};
+      const req = new Request(`https://www.rasshqa.my.id${path}`, {
+        headers: { 'accept-language': 'id-ID' },
+      });
+
+      const res = await handleLocaleMiddleware(
+        { request: req, locals },
+        async () => new Response('ok', { status: 200 }),
+      );
+
+      expect(locals.locale).toBe('id');
+      expect(res.headers.get('set-cookie')).toBeNull();
+    }
+  });
 });
