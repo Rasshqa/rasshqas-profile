@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { del as blobDel, put as blobPut } from '@vercel/blob';
 import sharp, { type Metadata } from 'sharp';
 
 export type UploadMode = 'item' | 'alpha' | 'asset';
@@ -98,6 +99,51 @@ export function getStorageConfig(envOverride?: Partial<StorageConfig>): StorageC
   }
 
   return { url, serviceRoleKey, bucket: bucket || 'portfolio-media' };
+}
+
+export function getBlobToken(tokenOverride?: string): string | null {
+  const token = (
+    tokenOverride ??
+    import.meta.env?.BLOB_READ_WRITE_TOKEN ??
+    process.env.BLOB_READ_WRITE_TOKEN ??
+    ''
+  ).trim();
+  return token || null;
+}
+
+export function isAnyStorageConfigured(): boolean {
+  return Boolean(getBlobToken() || getStorageConfig());
+}
+
+const OWNED_BLOB_PATH_RE = /^\/(items|hologram|assets)\/[a-zA-Z0-9._-]+\.webp$/;
+
+export function isOwnedBlobUrl(url: string | null | undefined): boolean {
+  if (!url) return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  if (!parsed.hostname.endsWith('.public.blob.vercel-storage.com')) return false;
+  if (parsed.search !== '' || parsed.hash !== '') return false;
+
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(parsed.pathname);
+  } catch {
+    return false;
+  }
+  if (
+    decoded !== parsed.pathname ||
+    decoded.includes('..') ||
+    decoded.includes('\\') ||
+    decoded.includes('%')
+  ) {
+    return false;
+  }
+  return OWNED_BLOB_PATH_RE.test(decoded);
 }
 
 function looksLikeTextOrMarkup(buffer: Buffer): boolean {
@@ -302,9 +348,24 @@ export async function uploadBufferToStorage(opts: {
   config?: StorageConfig;
   fetchImpl?: typeof fetch;
 }): Promise<string> {
+  if (!opts.config) {
+    const blobToken = getBlobToken();
+    if (blobToken) {
+      const uploaded = await blobPut(opts.objectPath, opts.buffer, {
+        access: 'public',
+        contentType: opts.contentType,
+        token: blobToken,
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        cacheControlMaxAge: 31536000,
+      });
+      return uploaded.url;
+    }
+  }
+
   const config = opts.config ?? getStorageConfig();
   if (!config) {
-    throw new Error('SUPABASE_STORAGE_NOT_CONFIGURED');
+    throw new Error('STORAGE_NOT_CONFIGURED');
   }
 
   const fetcher = opts.fetchImpl ?? fetch;
@@ -380,8 +441,24 @@ export async function deleteOwnedStorageUrl(
   url: string | null | undefined,
   opts?: { config?: StorageConfig | null; fetchImpl?: typeof fetch },
 ): Promise<boolean> {
+  if (!url) {
+    return false;
+  }
+
+  if (opts?.config === undefined && isOwnedBlobUrl(url)) {
+    const blobToken = getBlobToken();
+    if (blobToken) {
+      try {
+        await blobDel(url, { token: blobToken });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  }
+
   const config = opts?.config === undefined ? getStorageConfig() : opts.config;
-  if (!config || !url) {
+  if (!config) {
     return false;
   }
 

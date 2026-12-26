@@ -579,6 +579,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     event: ChangeEvent<HTMLInputElement>,
     mode: 'alpha' | 'asset',
     target?: 'hologram' | 'subliminal' | 'generic',
+    onUploadedUrl?: (url: string) => void,
   ) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -587,7 +588,9 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
     setAssetUploading(true);
     try {
       const result = await uploadMediaFile(file, mode);
-      if (target === 'hologram') {
+      if (onUploadedUrl) {
+        onUploadedUrl(result.imageUrl);
+      } else if (target === 'hologram') {
         setBasementDraft((prev) => ({ ...prev, hologramCutoutUrl: result.imageUrl }));
       } else if (target === 'subliminal') {
         setBasementDraft((prev) => ({ ...prev, subliminalImageUrl: result.imageUrl }));
@@ -1889,21 +1892,69 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                   <label className={labelClass}>Location (EN)</label>
                   <input type="text" value={profileDraft.location.en} onChange={(e) => setProfileDraft((p) => (p ? { ...p, location: { ...p.location, en: e.target.value } } : p))} className={inputClass} />
                 </div>
-                <div>
+                <div className="space-y-1.5">
                   <label className={labelClass}>Front Photo 1 URL (Student / Baju Putih)</label>
                   <input type="text" value={profileDraft.photoFrontDefaultUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoFrontDefaultUrl: e.target.value } : p))} className={inputClass} />
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={assetUploading}
+                    aria-label="Upload front lanyard photo 1"
+                    onChange={(e) =>
+                      handleContentUpload(e, 'alpha', undefined, (url) =>
+                        setProfileDraft((p) => (p ? { ...p, photoFrontDefaultUrl: url } : p)),
+                      )
+                    }
+                    className="text-xs file:mr-2 file:cursor-pointer file:border file:border-[var(--border-strong)] file:bg-[var(--bg-primary)] file:px-2.5 file:py-1 file:text-xs file:uppercase"
+                  />
                 </div>
-                <div>
+                <div className="space-y-1.5">
                   <label className={labelClass}>Front Photo 2 URL (Wakil MPK)</label>
                   <input type="text" value={profileDraft.photoFrontMaskUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoFrontMaskUrl: e.target.value } : p))} className={inputClass} />
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={assetUploading}
+                    aria-label="Upload front lanyard photo 2"
+                    onChange={(e) =>
+                      handleContentUpload(e, 'alpha', undefined, (url) =>
+                        setProfileDraft((p) => (p ? { ...p, photoFrontMaskUrl: url } : p)),
+                      )
+                    }
+                    className="text-xs file:mr-2 file:cursor-pointer file:border file:border-[var(--border-strong)] file:bg-[var(--bg-primary)] file:px-2.5 file:py-1 file:text-xs file:uppercase"
+                  />
                 </div>
-                <div>
+                <div className="space-y-1.5">
                   <label className={labelClass}>Back Photo 1 URL (Developer / Baju Hijau)</label>
                   <input type="text" value={profileDraft.photoBackDefaultUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoBackDefaultUrl: e.target.value } : p))} className={inputClass} />
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={assetUploading}
+                    aria-label="Upload back lanyard photo 1"
+                    onChange={(e) =>
+                      handleContentUpload(e, 'alpha', undefined, (url) =>
+                        setProfileDraft((p) => (p ? { ...p, photoBackDefaultUrl: url } : p)),
+                      )
+                    }
+                    className="text-xs file:mr-2 file:cursor-pointer file:border file:border-[var(--border-strong)] file:bg-[var(--bg-primary)] file:px-2.5 file:py-1 file:text-xs file:uppercase"
+                  />
                 </div>
-                <div>
+                <div className="space-y-1.5">
                   <label className={labelClass}>Back Photo 2 URL (Engineer / Baju Merah)</label>
                   <input type="text" value={profileDraft.photoBackMaskUrl ?? ''} onChange={(e) => setProfileDraft((p) => (p ? { ...p, photoBackMaskUrl: e.target.value } : p))} className={inputClass} />
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    disabled={assetUploading}
+                    aria-label="Upload back lanyard photo 2"
+                    onChange={(e) =>
+                      handleContentUpload(e, 'alpha', undefined, (url) =>
+                        setProfileDraft((p) => (p ? { ...p, photoBackMaskUrl: url } : p)),
+                      )
+                    }
+                    className="text-xs file:mr-2 file:cursor-pointer file:border file:border-[var(--border-strong)] file:bg-[var(--bg-primary)] file:px-2.5 file:py-1 file:text-xs file:uppercase"
+                  />
                 </div>
                 <div>
                   <label className={labelClass}>Email</label>
@@ -1985,7 +2036,23 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                       <input type="text" placeholder="Year" value={book.year} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, year: e.target.value } : it)))} className={inputClass} />
                       <input type="text" placeholder="Program" value={book.program} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, program: e.target.value } : it)))} className={inputClass} />
                     </div>
-                    <input type="text" placeholder="Cover URL (optional)" value={book.coverUrl ?? ''} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, coverUrl: e.target.value || undefined } : it)))} className={inputClass} />
+                    <div className="space-y-1.5">
+                      <input type="text" placeholder="Cover URL (optional)" value={book.coverUrl ?? ''} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, coverUrl: e.target.value || undefined } : it)))} className={inputClass} />
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={assetUploading}
+                        aria-label={`Upload cover for book ${idx + 1}`}
+                        onChange={(e) =>
+                          handleContentUpload(e, 'asset', undefined, (url) =>
+                            setBooksDraft((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, coverUrl: url } : it)),
+                            ),
+                          )
+                        }
+                        className="text-xs file:mr-2 file:cursor-pointer file:border file:border-[var(--border-strong)] file:bg-[var(--bg-surface)] file:px-2.5 file:py-1 file:text-xs file:uppercase"
+                      />
+                    </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <textarea rows={2} placeholder="Synopsis (ID)" value={book.synopsis.id} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, synopsis: { ...it.synopsis, id: e.target.value } } : it)))} className={textareaClass} />
                       <textarea rows={2} placeholder="Synopsis (EN)" value={book.synopsis.en} onChange={(e) => setBooksDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, synopsis: { ...it.synopsis, en: e.target.value } } : it)))} className={textareaClass} />
@@ -2035,7 +2102,23 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                       <input type="text" placeholder="Organization (ID)" value={rec.organization.id} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, organization: { ...it.organization, id: e.target.value } } : it)))} className={inputClass} />
                       <input type="text" placeholder="Organization (EN)" value={rec.organization.en} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, organization: { ...it.organization, en: e.target.value } } : it)))} className={inputClass} />
                     </div>
-                    <input type="text" placeholder="Doc Image URL (optional)" value={rec.docImageUrl ?? ''} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, docImageUrl: e.target.value || undefined } : it)))} className={inputClass} />
+                    <div className="space-y-1.5">
+                      <input type="text" placeholder="Doc Image URL (optional)" value={rec.docImageUrl ?? ''} onChange={(e) => setRecordsDraft((prev) => prev.map((it, i) => (i === idx ? { ...it, docImageUrl: e.target.value || undefined } : it)))} className={inputClass} />
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        disabled={assetUploading}
+                        aria-label={`Upload image for record ${idx + 1}`}
+                        onChange={(e) =>
+                          handleContentUpload(e, 'asset', undefined, (url) =>
+                            setRecordsDraft((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, docImageUrl: url } : it)),
+                            ),
+                          )
+                        }
+                        className="text-xs file:mr-2 file:cursor-pointer file:border file:border-[var(--border-strong)] file:bg-[var(--bg-surface)] file:px-2.5 file:py-1 file:text-xs file:uppercase"
+                      />
+                    </div>
                   </div>
                 ))}
                 <button

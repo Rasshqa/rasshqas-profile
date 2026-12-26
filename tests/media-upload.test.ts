@@ -6,6 +6,7 @@ import {
   THUMB_TARGET_BYTES,
   UploadValidationError,
   deleteOwnedStorageUrl,
+  isOwnedBlobUrl,
   isOwnedStorageUrl,
   processUploadedImage,
   validateUploadBuffer,
@@ -165,5 +166,39 @@ describe('media-upload validation, sharp WebP pipeline, and storage cleanup', ()
     await expect(validateUploadBuffer({ buffer: png, mimeType: 'image/jpeg' })).rejects.toThrow(
       UploadValidationError,
     );
+  });
+
+  it('validates owned Vercel Blob URLs strictly', () => {
+    expect(
+      isOwnedBlobUrl(
+        'https://abc123.public.blob.vercel-storage.com/items/1234-ab12-hd.webp',
+      ),
+    ).toBe(true);
+    expect(
+      isOwnedBlobUrl(
+        'https://abc123.public.blob.vercel-storage.com/hologram/5678.webp',
+      ),
+    ).toBe(true);
+    expect(
+      isOwnedBlobUrl(
+        'https://abc123.public.blob.vercel-storage.com/assets/9999.webp',
+      ),
+    ).toBe(true);
+
+    expect(isOwnedBlobUrl('/images/lanyard-front-1.webp')).toBe(false);
+    expect(isOwnedBlobUrl('http://abc123.public.blob.vercel-storage.com/items/a.webp')).toBe(false);
+    expect(isOwnedBlobUrl('https://evil.example/items/a.webp')).toBe(false);
+    expect(
+      isOwnedBlobUrl('https://abc123.public.blob.vercel-storage.com/items/%2e%2e/a.webp'),
+    ).toBe(false);
+    expect(
+      isOwnedBlobUrl('https://abc123.public.blob.vercel-storage.com/items/a.webp?download=1'),
+    ).toBe(false);
+    expect(
+      isOwnedBlobUrl('https://abc123.public.blob.vercel-storage.com/other/a.webp'),
+    ).toBe(false);
+    expect(
+      isOwnedBlobUrl('https://abc123.public.blob.vercel-storage.com/items/a.png'),
+    ).toBe(false);
   });
 });

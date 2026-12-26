@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { isAdminAuthenticated } from '../../../lib/admin-auth';
 import {
   MAX_UPLOAD_BYTES,
-  getStorageConfig,
+  isAnyStorageConfigured,
   normalizeUploadMode,
   processUploadedImage,
   uploadProcessedMedia,
@@ -61,12 +61,12 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
   try {
     await validateUploadBuffer({ buffer, mimeType: file.type });
-    if (!getStorageConfig()) {
+    if (!isAnyStorageConfigured()) {
       return new Response(
         JSON.stringify({
           ok: false,
           code: 'STORAGE_NOT_CONFIGURED',
-          message: 'SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are not configured.',
+          message: 'BLOB_READ_WRITE_TOKEN or Supabase Storage credentials are not configured.',
         }),
         { status: 503, headers: { 'Content-Type': 'application/json' } },
       );
@@ -95,7 +95,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
 
     const msg = error instanceof Error ? error.message : 'UPLOAD_FAILED';
-    if (msg === 'SUPABASE_STORAGE_NOT_CONFIGURED') {
+    if (msg === 'STORAGE_NOT_CONFIGURED' || msg === 'SUPABASE_STORAGE_NOT_CONFIGURED') {
       return new Response(
         JSON.stringify({ ok: false, code: 'STORAGE_NOT_CONFIGURED', message: 'Storage is not configured.' }),
         { status: 503, headers: { 'Content-Type': 'application/json' } },
