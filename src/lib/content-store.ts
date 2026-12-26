@@ -15,6 +15,7 @@ import {
   type TrackRecordItem,
 } from '../data/portfolio';
 import { sanitizeEmail, sanitizeSafeUrl } from './url';
+import { parseSpotifyResource } from './spotify';
 
 export type ContentSectionKey = keyof PortfolioData;
 
@@ -127,9 +128,61 @@ export function sanitizeContentSectionPayload<K extends ContentSectionKey>(
   if (key === 'basement' && payload && typeof payload === 'object') {
     const raw = payload as Partial<BasementProfilePayload>;
     const defaults = DEFAULT_PORTFOLIO_DATA.basement;
+
+    const validateSpotifyField = (value: unknown, fieldName: string): string | null => {
+      if (value === null || value === undefined || String(value).trim() === '') return null;
+      const parsed = parseSpotifyResource(value);
+      if (!parsed) {
+        if (strict) {
+          throw new ContentValidationError(
+            `Invalid Spotify URL for ${fieldName}. Use an open.spotify.com link or spotify: URI.`,
+          );
+        }
+        return null;
+      }
+      return parsed.canonicalUrl;
+    };
+
+    const defaultTrackSpotifyMap = new Map<string, string | null>();
+    for (const defTrack of defaults.playlistTracks) {
+      const k = `${defTrack.title.trim().toLowerCase()}|${defTrack.artist.trim().toLowerCase()}`;
+      defaultTrackSpotifyMap.set(k, defTrack.spotifyUrl ?? null);
+    }
+
+    const spotifyPlaylistUrl = validateSpotifyField(
+      raw.spotifyPlaylistUrl,
+      'basement.spotifyPlaylistUrl',
+    );
+
+    const playlistTracks = Array.isArray(raw.playlistTracks)
+      ? raw.playlistTracks
+          .map((item, idx) => {
+            if (!item || typeof item !== 'object') return null;
+            const rawTitle = typeof item.title === 'string' ? item.title.trim().slice(0, 140) : '';
+            const rawArtist = typeof item.artist === 'string' ? item.artist.trim().slice(0, 140) : '';
+            if (!rawTitle && !rawArtist) return null;
+            const title = rawTitle || rawArtist;
+            const artist = rawArtist || 'Unknown';
+            let spotifyUrl: string | null;
+            if (item.spotifyUrl === undefined) {
+              const lookupKey = `${title.toLowerCase()}|${artist.toLowerCase()}`;
+              spotifyUrl = defaultTrackSpotifyMap.get(lookupKey) ?? null;
+            } else {
+              spotifyUrl = validateSpotifyField(
+                item.spotifyUrl,
+                `basement.playlistTracks[${idx}].spotifyUrl`,
+              );
+            }
+            return { title, artist, spotifyUrl };
+          })
+          .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+      : defaults.playlistTracks;
+
     return {
       ...defaults,
       ...raw,
+      spotifyPlaylistUrl,
+      playlistTracks,
       hologramCutoutUrl:
         validateUrlField(raw.hologramCutoutUrl, 'basement.hologramCutoutUrl', strict) ??
         defaults.hologramCutoutUrl,

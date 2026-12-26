@@ -163,12 +163,19 @@ export interface LabWorldContentPayload {
   stations: Record<LabStationKey, LabStationTextOverride>;
 }
 
+export interface BasementPlaylistTrack {
+  title: string;
+  artist: string;
+  spotifyUrl?: string | null;
+}
+
 export interface BasementProfilePayload {
   bioPersonal: BilingualText;
   rules: BilingualText[];
   hobbies: BilingualText[];
   favoriteMovies: string[];
-  playlistTracks: Array<{ title: string; artist: string }>;
+  spotifyPlaylistUrl?: string | null;
+  playlistTracks: BasementPlaylistTrack[];
   hologramCutoutUrl: string;
   subliminalImageUrl: string | null;
 }
@@ -782,9 +789,18 @@ export const DEFAULT_BASEMENT_PROFILE: BasementProfilePayload = {
     },
   ],
   favoriteMovies: ['Fight Club', 'Breaking Bad', 'Better Call Saul'],
+  spotifyPlaylistUrl: null,
   playlistTracks: [
-    { title: 'Where Is My Mind?', artist: 'Pixies' },
-    { title: 'Baby Blue', artist: 'Badfinger' },
+    {
+      title: 'Where Is My Mind?',
+      artist: 'Pixies',
+      spotifyUrl: 'https://open.spotify.com/track/0KzAbK6nItSqNh8q70tb0K',
+    },
+    {
+      title: 'Baby Blue',
+      artist: 'Badfinger',
+      spotifyUrl: 'https://open.spotify.com/track/6S3JlDAGk3uu3NtZbPnuhS',
+    },
   ],
   hologramCutoutUrl: '/images/lanyard-front-2.webp',
   subliminalImageUrl: null,

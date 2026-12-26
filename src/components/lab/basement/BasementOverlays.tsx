@@ -9,6 +9,9 @@ import {
 } from 'react';
 import {
   LuChevronRight,
+  LuDisc3,
+  LuExternalLink,
+  LuMusic,
   LuPlay,
   LuRotateCcw,
   LuSquare,
@@ -23,6 +26,11 @@ import {
 import { labAudioEngine } from '../../../lib/lab/audio';
 import { STATIONS_BY_ID, type StationId } from '../../../lib/lab/constants';
 import { usePreferences } from '../../../lib/preferences';
+import {
+  buildSpotifySearchUrl,
+  getSpotifyEmbedHeight,
+  parseSpotifyResource,
+} from '../../../lib/spotify';
 import { GitHubIcon, InstagramIcon, LinkedInIcon, MailIcon } from '../../SocialIcons';
 import type { LabWorldData } from '../LabExperience';
 
@@ -477,6 +485,7 @@ export default function BasementOverlays({
   const [playingTrack, setPlayingTrack] = useState<number | null>(() =>
     labAudioEngine.getBasementBeat(),
   );
+  const [activeSpotifyTrackIndex, setActiveSpotifyTrackIndex] = useState<number | null>(null);
   const briefTabRef = useRef<HTMLButtonElement | null>(null);
   const guestbookTabRef = useRef<HTMLButtonElement | null>(null);
   const gbNameInputRef = useRef<HTMLInputElement | null>(null);
@@ -557,6 +566,9 @@ export default function BasementOverlays({
   useEffect(() => {
     if (activeStation === 'contact') {
       void fetchGuestbook();
+    }
+    if (activeStation !== 'retro') {
+      setActiveSpotifyTrackIndex(null);
     }
   }, [activeStation, fetchGuestbook]);
 
@@ -933,18 +945,61 @@ export default function BasementOverlays({
   // RETRO CORNER OVERLAY
   // ========================
   if (activeStation === 'retro') {
+    const playlistSpotify = parseSpotifyResource(basement.spotifyPlaylistUrl);
+    const parsedTracks = basement.playlistTracks.map((track) => ({
+      track,
+      spotify: parseSpotifyResource(track.spotifyUrl),
+    }));
+    const firstLinkedTrackIndex = parsedTracks.findIndex((item) => item.spotify !== null);
+
+    let activeEmbed: {
+      resource: NonNullable<ReturnType<typeof parseSpotifyResource>>;
+      label: string;
+      isTrackOverride: boolean;
+      trackIndex: number | null;
+    } | null = null;
+
+    if (
+      activeSpotifyTrackIndex !== null &&
+      parsedTracks[activeSpotifyTrackIndex]?.spotify
+    ) {
+      const selected = parsedTracks[activeSpotifyTrackIndex];
+      activeEmbed = {
+        resource: selected.spotify!,
+        label: `${selected.track.title} - ${selected.track.artist}`,
+        isTrackOverride: true,
+        trackIndex: activeSpotifyTrackIndex,
+      };
+    } else if (playlistSpotify) {
+      activeEmbed = {
+        resource: playlistSpotify,
+        label: isId ? 'Playlist Spotify Basement' : 'Basement Spotify Playlist',
+        isTrackOverride: false,
+        trackIndex: null,
+      };
+    } else if (firstLinkedTrackIndex >= 0) {
+      const first = parsedTracks[firstLinkedTrackIndex];
+      activeEmbed = {
+        resource: first.spotify!,
+        label: `${first.track.title} - ${first.track.artist}`,
+        isTrackOverride: false,
+        trackIndex: firstLinkedTrackIndex,
+      };
+    }
+
     return (
       <ModalShell
         title={meta.label[locale]}
-        accentColor="#78D6C6"
+        accentColor="#B3192B"
         onClose={onClose}
         closeLabel={closeLabel}
       >
         <div className="space-y-6">
           {/* Hobbies */}
-          <section className="rounded-[12px] border border-[#78D6C6]/35 bg-[#0F1716] p-5">
-            <h3 className="font-industrial text-base font-bold tracking-wide text-[#78D6C6]">
-              {isId ? 'Hobi & Ketertarikan' : 'Hobbies & Interests'}
+          <section className="rounded-[12px] border border-[#B3192B]/40 bg-[#141011] p-5">
+            <h3 className="flex items-center gap-2 font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
+              <LuMusic size={15} className="shrink-0 text-[#B3192B]" aria-hidden="true" />
+              <span>{isId ? 'Hobi & Ketertarikan' : 'Hobbies & Interests'}</span>
             </h3>
             {basement.hobbies.length === 0 ? (
               <p className="mt-2.5 text-sm text-[#A4ACA9]">
@@ -957,7 +1012,7 @@ export default function BasementOverlays({
                     key={`${index}-${hobby.en.slice(0, 12)}`}
                     className="flex items-start gap-3 text-sm leading-relaxed text-[#E4E2D0]"
                   >
-                    <LuChevronRight size={14} className="mt-1 shrink-0 text-[#78D6C6]" aria-hidden="true" />
+                    <LuChevronRight size={14} className="mt-1 shrink-0 text-[#B3192B]" aria-hidden="true" />
                     <span>{hobby[locale]}</span>
                   </li>
                 ))}
@@ -988,25 +1043,77 @@ export default function BasementOverlays({
             )}
           </section>
 
-          {/* Playlist Tracks */}
+          {/* Real Spotify Playlist Player */}
           <section className="rounded-[12px] border border-[#6B787B]/35 bg-[#101312] p-5">
-            <h3 className="font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
-              {isId ? 'Daftar Putar' : 'Playlist Rotation'}
-            </h3>
-            {basement.playlistTracks.length === 0 ? (
-              <p className="mt-2.5 text-sm text-[#A4ACA9]">
-                {isId ? 'Daftar putar kosong.' : 'No tracks listed yet.'}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 font-industrial text-base font-bold tracking-wide text-[#E4E2D0]">
+                <LuDisc3 size={16} className="shrink-0 text-[#B3192B]" aria-hidden="true" />
+                <span>{isId ? 'Daftar Putar Spotify' : 'Spotify Playlist'}</span>
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                {activeEmbed?.isTrackOverride && playlistSpotify && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveSpotifyTrackIndex(null)}
+                    className="inline-flex min-h-[34px] cursor-pointer items-center rounded-full border border-[#6B787B]/55 bg-[#181C1B] px-3 text-xs font-semibold text-[#E4E2D0] transition-colors hover:border-[#B3192B]"
+                  >
+                    {isId ? 'Kembali ke Playlist' : 'Back to Playlist'}
+                  </button>
+                )}
+                {activeEmbed && (
+                  <a
+                    href={activeEmbed.resource.canonicalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#B3192B]/65 bg-[#B3192B]/15 px-3 text-xs font-semibold text-[#E4E2D0] transition-colors hover:bg-[#B3192B]/30"
+                  >
+                    <span>{isId ? 'Buka di Spotify' : 'Open in Spotify'}</span>
+                    <LuExternalLink size={12} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {activeEmbed ? (
+              <div className="mt-4 space-y-2">
+                <div className="overflow-hidden rounded-[12px] border border-[#6B787B]/45 bg-[#0B0D0C] p-1">
+                  <iframe
+                    key={activeEmbed.resource.embedUrl}
+                    src={activeEmbed.resource.embedUrl}
+                    title={`Spotify: ${activeEmbed.label}`}
+                    width="100%"
+                    height={getSpotifyEmbedHeight(activeEmbed.resource.type)}
+                    style={{ border: 0 }}
+                    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                    loading="lazy"
+                    className="block w-full rounded-[10px]"
+                  />
+                </div>
+                <p className="text-[11px] leading-relaxed text-[#A4ACA9]">
+                  {isId
+                    ? 'Masuk ke Spotify di browser untuk memutar lagu penuh; tamu tetap bisa mendengar pratinjau resmi 30 detik.'
+                    : 'Log in to Spotify in your browser for full tracks; guests hear official 30-second Spotify previews.'}
+                </p>
+              </div>
+            ) : parsedTracks.length === 0 ? (
+              <p className="mt-3 text-sm text-[#A4ACA9]">
+                {isId
+                  ? 'Belum ada playlist Spotify yang dihubungkan.'
+                  : 'No Spotify playlist connected yet.'}
               </p>
-            ) : (
-              <ol className="mt-3 divide-y divide-[#6B787B]/25">
-                {basement.playlistTracks.map((track, index) => {
-                  const isPlaying = playingTrack === index;
+            ) : null}
+
+            {parsedTracks.length > 0 && (
+              <ol className="mt-4 divide-y divide-[#6B787B]/25">
+                {parsedTracks.map(({ track, spotify }, index) => {
+                  const isLoadedInSpotify = activeEmbed?.trackIndex === index && spotify !== null;
+                  const isPlayingSynth = playingTrack === index;
                   return (
                     <li
                       key={`${track.title}-${track.artist}-${index}`}
-                      className="flex items-center gap-4 py-3"
+                      className="flex items-center gap-3 py-3"
                     >
-                      <span className="font-mono-code w-7 text-xs font-semibold text-[#78D6C6] tabular-nums">
+                      <span className="font-mono-code w-7 shrink-0 text-xs font-semibold text-[#B3192B] tabular-nums">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -1015,35 +1122,98 @@ export default function BasementOverlays({
                         </p>
                         <p className="truncate text-xs text-[#A4ACA9]">{track.artist}</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = isPlaying ? null : index;
-                          setPlayingTrack(next);
-                          labAudioEngine.setBasementBeat(next);
-                        }}
-                        aria-label={
-                          isPlaying
-                            ? isId
-                              ? `Hentikan ${track.title}`
-                              : `Stop ${track.title}`
-                            : isId
-                              ? `Putar ${track.title}`
-                              : `Play ${track.title}`
-                        }
-                        className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
-                          isPlaying
-                            ? 'border-[#78D6C6] bg-[#78D6C6]/20 text-[#8FE8D9]'
-                            : 'border-[#6B787B]/55 bg-[#181C1B] text-[#E4E2D0] hover:border-[#78D6C6]'
-                        }`}
-                      >
-                        {isPlaying ? (
-                          <LuSquare size={12} aria-hidden="true" />
-                        ) : (
-                          <LuPlay size={12} aria-hidden="true" />
-                        )}
-                        <span>{isPlaying ? (isId ? 'Stop' : 'Stop') : isId ? 'Putar' : 'Play'}</span>
-                      </button>
+                      {spotify ? (
+                        <div className="flex shrink-0 items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveSpotifyTrackIndex(index);
+                              setPlayingTrack(null);
+                              labAudioEngine.setBasementBeat(null);
+                            }}
+                            aria-label={
+                              isId
+                                ? `Muat ${track.title} di pemutar Spotify`
+                                : `Load ${track.title} in Spotify player`
+                            }
+                            className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+                              isLoadedInSpotify
+                                ? 'border-[#B3192B] bg-[#B3192B]/25 text-[#E4E2D0]'
+                                : 'border-[#6B787B]/55 bg-[#181C1B] text-[#E4E2D0] hover:border-[#B3192B]'
+                            }`}
+                          >
+                            <LuPlay size={12} aria-hidden="true" />
+                            <span>
+                              {isLoadedInSpotify
+                                ? isId
+                                  ? 'Dimuat'
+                                  : 'Loaded'
+                                : isId
+                                  ? 'Putar'
+                                  : 'Spotify'}
+                            </span>
+                          </button>
+                          <a
+                            href={spotify.canonicalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={
+                              isId
+                                ? `Buka ${track.title} di Spotify`
+                                : `Open ${track.title} on Spotify`
+                            }
+                            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-full border border-[#6B787B]/55 bg-[#181C1B] text-[#E4E2D0] transition-colors hover:border-[#B3192B]"
+                          >
+                            <LuExternalLink size={13} aria-hidden="true" />
+                          </a>
+                        </div>
+                      ) : (
+                        <div className="flex shrink-0 items-center gap-2">
+                          <a
+                            href={buildSpotifySearchUrl(track.title, track.artist)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={
+                              isId
+                                ? `Cari ${track.title} di Spotify`
+                                : `Search ${track.title} on Spotify`
+                            }
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[#6B787B]/55 bg-[#181C1B] px-3 text-xs font-semibold text-[#E4E2D0] transition-colors hover:border-[#B3192B]"
+                          >
+                            <span>Spotify</span>
+                            <LuExternalLink size={11} aria-hidden="true" />
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = isPlayingSynth ? null : index;
+                              setPlayingTrack(next);
+                              labAudioEngine.setBasementBeat(next);
+                            }}
+                            aria-label={
+                              isPlayingSynth
+                                ? isId
+                                  ? `Hentikan synth ${track.title}`
+                                  : `Stop synth ${track.title}`
+                                : isId
+                                  ? `Putar synth ${track.title}`
+                                  : `Play synth ${track.title}`
+                            }
+                            className={`inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                              isPlayingSynth
+                                ? 'border-[#B3192B] bg-[#B3192B]/25 text-[#E4E2D0]'
+                                : 'border-[#6B787B]/55 bg-[#181C1B] text-[#E4E2D0] hover:border-[#B3192B]'
+                            }`}
+                          >
+                            {isPlayingSynth ? (
+                              <LuSquare size={12} aria-hidden="true" />
+                            ) : (
+                              <LuPlay size={12} aria-hidden="true" />
+                            )}
+                            <span>{isPlayingSynth ? 'Stop' : 'Synth'}</span>
+                          </button>
+                        </div>
+                      )}
                     </li>
                   );
                 })}

@@ -14,6 +14,7 @@ import {
   type UnifiedSkillRecord,
 } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
+import { parseSpotifyResource } from '../lib/spotify';
 
 type TabKey = 'items' | 'skills' | 'content' | 'guestbook' | 'inquiries';
 type EditableContentKey = 'lab' | 'basement' | 'profile' | 'services' | 'books' | 'records';
@@ -103,6 +104,7 @@ const EMPTY_BASEMENT: BasementProfilePayload = {
   rules: [],
   hobbies: [],
   favoriteMovies: [],
+  spotifyPlaylistUrl: null,
   playlistTracks: [],
   hologramCutoutUrl: '/images/lanyard-front-2.webp',
   subliminalImageUrl: null,
@@ -187,7 +189,6 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
   const [rulesTextEn, setRulesTextEn] = useState('');
   const [hobbiesTextId, setHobbiesTextId] = useState('');
   const [hobbiesTextEn, setHobbiesTextEn] = useState('');
-  const [playlistText, setPlaylistText] = useState('');
   const [assetUploading, setAssetUploading] = useState(false);
   const [lastAssetUrl, setLastAssetUrl] = useState('');
 
@@ -240,15 +241,20 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
   }, [showMessage]);
 
   const syncBasementEditors = useCallback((payload: BasementProfilePayload) => {
-    setBasementDraft(payload);
+    setBasementDraft({
+      ...payload,
+      spotifyPlaylistUrl: payload.spotifyPlaylistUrl ?? null,
+      playlistTracks: (payload.playlistTracks ?? []).map((t) => ({
+        title: t.title ?? '',
+        artist: t.artist ?? '',
+        spotifyUrl: t.spotifyUrl ?? null,
+      })),
+    });
     setMoviesText((payload.favoriteMovies ?? []).join('\n'));
     setRulesTextId((payload.rules ?? []).map((r) => r.id).join('\n'));
     setRulesTextEn((payload.rules ?? []).map((r) => r.en).join('\n'));
     setHobbiesTextId((payload.hobbies ?? []).map((h) => h.id).join('\n'));
     setHobbiesTextEn((payload.hobbies ?? []).map((h) => h.en).join('\n'));
-    setPlaylistText(
-      (payload.playlistTracks ?? []).map((t) => `${t.title} - ${t.artist}`).join('\n'),
-    );
   }, []);
 
   const fetchContent = useCallback(async () => {
@@ -645,17 +651,46 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
         if (idVal || enVal) hobbies.push({ id: idVal, en: enVal });
       }
 
-      const playlistTracks = playlistText
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .map((line) => {
-          const [titlePart, ...artistParts] = line.split(/\s+[—-]\s+/);
-          return {
-            title: (titlePart || line).trim(),
-            artist: artistParts.join(' - ').trim() || 'Unknown',
-          };
+      const rawSpotifyPlaylist = basementDraft.spotifyPlaylistUrl?.trim() || '';
+      if (rawSpotifyPlaylist && !parseSpotifyResource(rawSpotifyPlaylist)) {
+        showMessage(
+          'error',
+          locale === 'id'
+            ? 'Link Playlist Spotify tidak valid. Gunakan link open.spotify.com atau URI spotify:...'
+            : 'Invalid Spotify playlist URL. Use an open.spotify.com link or spotify: URI.',
+        );
+        return;
+      }
+
+      const playlistTracks = [];
+      for (let i = 0; i < (basementDraft.playlistTracks ?? []).length; i++) {
+        const track = basementDraft.playlistTracks[i];
+        const title = (track.title ?? '').trim();
+        const artist = (track.artist ?? '').trim();
+        const rawTrackUrl = (track.spotifyUrl ?? '').trim();
+        if (!title && !artist && !rawTrackUrl) continue;
+        if (rawTrackUrl && !parseSpotifyResource(rawTrackUrl)) {
+          showMessage(
+            'error',
+            locale === 'id'
+              ? `Link Spotify lagu #${i + 1} tidak valid. Gunakan link https://open.spotify.com/track/...`
+              : `Invalid Spotify URL on track #${i + 1}. Use a https://open.spotify.com/track/... link.`,
+          );
+          return;
+        }
+        const canonicalTrackUrl = rawTrackUrl
+          ? parseSpotifyResource(rawTrackUrl)!.canonicalUrl
+          : null;
+        playlistTracks.push({
+          title: title || artist || `Track ${i + 1}`,
+          artist: artist || 'Unknown',
+          spotifyUrl: canonicalTrackUrl,
         });
+      }
+
+      const canonicalPlaylistUrl = rawSpotifyPlaylist
+        ? parseSpotifyResource(rawSpotifyPlaylist)!.canonicalUrl
+        : null;
 
       payloadToSave = {
         ...basementDraft,
@@ -665,6 +700,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
           .split('\n')
           .map((m) => m.trim())
           .filter(Boolean),
+        spotifyPlaylistUrl: canonicalPlaylistUrl,
         playlistTracks,
         subliminalImageUrl: basementDraft.subliminalImageUrl?.trim() || null,
       };
@@ -1782,7 +1818,7 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                       className={textareaClass}
                     />
                   </div>
-                  <div>
+                  <div className="sm:col-span-2">
                     <label htmlFor="basement-movies" className={labelClass}>Favorite Movies / Series (1 per line)</label>
                     <textarea
                       id="basement-movies"
@@ -1792,15 +1828,190 @@ export default function AdminStudio({ initialDbConnected }: AdminStudioProps) {
                       className={textareaClass}
                     />
                   </div>
-                  <div>
-                    <label htmlFor="basement-playlist" className={labelClass}>Playlist (Title - Artist)</label>
-                    <textarea
-                      id="basement-playlist"
-                      rows={3}
-                      value={playlistText}
-                      onChange={(e) => setPlaylistText(e.target.value)}
-                      className={textareaClass}
-                    />
+                </div>
+
+                {/* Spotify Playlist Embed Configuration */}
+                <div className="space-y-4 border border-[var(--border-subtle)] bg-[var(--bg-primary)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <label htmlFor="basement-spotify-playlist" className={labelClass}>
+                        {locale === 'id'
+                          ? 'Link Playlist / Album / Lagu Spotify (Embed Utama)'
+                          : 'Spotify Playlist / Album / Track URL (Main Embed)'}
+                      </label>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        {locale === 'id'
+                          ? 'Di Spotify, klik Bagikan -> Salin link, lalu tempel di sini (contoh: https://open.spotify.com/playlist/... atau spotify:playlist:...).'
+                          : 'In Spotify, click Share -> Copy link, then paste it here (e.g. https://open.spotify.com/playlist/... or spotify:playlist:...).'}
+                      </p>
+                    </div>
+                  </div>
+                  <input
+                    id="basement-spotify-playlist"
+                    type="text"
+                    value={basementDraft.spotifyPlaylistUrl ?? ''}
+                    onChange={(e) =>
+                      setBasementDraft((prev) => ({
+                        ...prev,
+                        spotifyPlaylistUrl: e.target.value || null,
+                      }))
+                    }
+                    placeholder="https://open.spotify.com/playlist/..."
+                    className={inputClass}
+                  />
+                  {(() => {
+                    const raw = (basementDraft.spotifyPlaylistUrl ?? '').trim();
+                    if (!raw) return null;
+                    const parsed = parseSpotifyResource(raw);
+                    if (!parsed) {
+                      return (
+                        <p className="text-xs font-medium text-[var(--accent-ink)]">
+                          {locale === 'id'
+                            ? 'Format link Spotify belum valid. Pastikan domain open.spotify.com atau awalan spotify:.'
+                            : 'Invalid Spotify link format. Use an open.spotify.com URL or spotify: URI.'}
+                        </p>
+                      );
+                    }
+                    return (
+                      <div className="flex flex-wrap items-center gap-3 text-xs">
+                        <span className="border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono-code uppercase text-[var(--text-primary)]">
+                          {locale === 'id' ? `Spotify ${parsed.type} siap` : `Spotify ${parsed.type} ready`}
+                        </span>
+                        <a
+                          href={parsed.canonicalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline hover:text-[var(--accent-ink)]"
+                        >
+                          {locale === 'id' ? 'Buka di Spotify' : 'Open on Spotify'}
+                        </a>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="border-t border-[var(--border-subtle)] pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className={labelClass}>
+                          {locale === 'id'
+                            ? 'Daftar Lagu Pilihan (Link Spotify Opsional per Lagu)'
+                            : 'Featured Tracks (Optional Per-Track Spotify Links)'}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                          {locale === 'id'
+                            ? 'Jika link lagu diisi, pengunjung bisa klik lagu untuk langsung memutarnya di player Spotify.'
+                            : 'When a track link is set, visitors can click it to load and play that track in the Spotify player.'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBasementDraft((prev) => ({
+                            ...prev,
+                            playlistTracks: [
+                              ...(prev.playlistTracks ?? []),
+                              { title: '', artist: '', spotifyUrl: '' },
+                            ],
+                          }))
+                        }
+                        className="cursor-pointer border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 font-mono-code text-xs uppercase text-[var(--text-primary)] hover:border-[var(--accent-ink)] hover:text-[var(--accent-ink)]"
+                      >
+                        {locale === 'id' ? '+ Tambah Lagu' : '+ Add Track'}
+                      </button>
+                    </div>
+
+                    {(basementDraft.playlistTracks ?? []).length === 0 ? (
+                      <p className="mt-3 text-xs text-[var(--text-muted)]">
+                        {locale === 'id' ? 'Belum ada lagu tambahan.' : 'No featured tracks added yet.'}
+                      </p>
+                    ) : (
+                      <div className="mt-3 space-y-2.5">
+                        {(basementDraft.playlistTracks ?? []).map((track, idx) => {
+                          const rawTrackUrl = (track.spotifyUrl ?? '').trim();
+                          const parsedTrack = rawTrackUrl ? parseSpotifyResource(rawTrackUrl) : null;
+                          return (
+                            <div
+                              key={idx}
+                              className="space-y-2 border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
+                            >
+                              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                                <input
+                                  type="text"
+                                  aria-label={`Track ${idx + 1} title`}
+                                  placeholder={locale === 'id' ? 'Judul lagu' : 'Track title'}
+                                  value={track.title}
+                                  onChange={(e) =>
+                                    setBasementDraft((prev) => {
+                                      const next = [...(prev.playlistTracks ?? [])];
+                                      next[idx] = { ...next[idx], title: e.target.value };
+                                      return { ...prev, playlistTracks: next };
+                                    })
+                                  }
+                                  className={inputClass}
+                                />
+                                <input
+                                  type="text"
+                                  aria-label={`Track ${idx + 1} artist`}
+                                  placeholder={locale === 'id' ? 'Artis' : 'Artist'}
+                                  value={track.artist}
+                                  onChange={(e) =>
+                                    setBasementDraft((prev) => {
+                                      const next = [...(prev.playlistTracks ?? [])];
+                                      next[idx] = { ...next[idx], artist: e.target.value };
+                                      return { ...prev, playlistTracks: next };
+                                    })
+                                  }
+                                  className={inputClass}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setBasementDraft((prev) => ({
+                                      ...prev,
+                                      playlistTracks: (prev.playlistTracks ?? []).filter(
+                                        (_, i) => i !== idx,
+                                      ),
+                                    }))
+                                  }
+                                  className="cursor-pointer border border-[var(--border-strong)] px-3 py-1.5 font-mono-code text-xs uppercase text-[var(--accent-ink)] hover:bg-[var(--bg-primary)]"
+                                >
+                                  {locale === 'id' ? 'Hapus' : 'Remove'}
+                                </button>
+                              </div>
+                              <div className="flex flex-col gap-1">
+                                <input
+                                  type="text"
+                                  aria-label={`Track ${idx + 1} Spotify URL`}
+                                  placeholder="https://open.spotify.com/track/..."
+                                  value={track.spotifyUrl ?? ''}
+                                  onChange={(e) =>
+                                    setBasementDraft((prev) => {
+                                      const next = [...(prev.playlistTracks ?? [])];
+                                      next[idx] = { ...next[idx], spotifyUrl: e.target.value };
+                                      return { ...prev, playlistTracks: next };
+                                    })
+                                  }
+                                  className={inputClass}
+                                />
+                                {rawTrackUrl && !parsedTrack ? (
+                                  <span className="text-[11px] font-medium text-[var(--accent-ink)]">
+                                    {locale === 'id'
+                                      ? 'Link lagu Spotify tidak valid.'
+                                      : 'Invalid Spotify track link.'}
+                                  </span>
+                                ) : parsedTrack ? (
+                                  <span className="font-mono-code text-[11px] text-[var(--text-muted)]">
+                                    {locale === 'id'
+                                      ? `Terhubung: Spotify ${parsedTrack.type}`
+                                      : `Linked: Spotify ${parsedTrack.type}`}
+                                  </span>
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
 
