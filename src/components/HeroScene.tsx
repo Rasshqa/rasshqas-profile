@@ -81,7 +81,7 @@ export default function HeroScene({ profile }: HeroSceneProps) {
     <section
       ref={sectionRef}
       id="intro"
-      className="relative overflow-x-clip overflow-y-visible border-b border-[var(--border-subtle)] pt-8 pb-12 md:pt-16 md:pb-20"
+      className="relative overflow-x-clip overflow-y-hidden border-b border-[var(--border-subtle)] pt-6 pb-12 md:overflow-y-visible md:pt-16 md:pb-20"
     >
       {/* Desktop full-bleed unclipped lanyard stage spanning the entire hero */}
       {showCanvas && !isCompactViewport && (
@@ -105,7 +105,7 @@ export default function HeroScene({ profile }: HeroSceneProps) {
           {/* Editorial column */}
           <div
             ref={editorialColRef}
-            className="relative z-20 will-change-transform md:pointer-events-none md:col-span-7 md:col-start-1 md:row-start-1 md:self-end lg:col-span-7"
+            className="relative z-20 pr-16 will-change-transform md:pointer-events-none md:col-span-7 md:col-start-1 md:row-start-1 md:self-end md:pr-0 lg:col-span-7"
           >
             <h1
               aria-label={profile.fullName}
@@ -199,18 +199,22 @@ export default function HeroScene({ profile }: HeroSceneProps) {
             </div>
           </div>
 
-          {/* Mobile clean lanyard stage (no negative overlap onto text) */}
-          <div className="relative z-10 h-[440px] w-full sm:h-[480px] md:hidden">
-            {showCanvas && isCompactViewport && (
-              <Suspense fallback={null}>
-                <HeroLanyardCanvas
-                  profile={profile}
-                  inView={inView}
-                  isCompactViewport={true}
-                  scrollProgressRef={scrollProgressRef}
-                />
-              </Suspense>
-            )}
+          {/* Mobile: strap hangs cleanly down the right corridor from the header */}
+          <div className="relative z-0 pt-4 md:hidden">
+            <div className="relative h-[480px] w-full sm:h-[510px]">
+              <div className="absolute inset-x-0 -top-[380px] bottom-0">
+                {showCanvas && isCompactViewport && (
+                  <Suspense fallback={null}>
+                    <HeroLanyardCanvas
+                      profile={profile}
+                      inView={inView}
+                      isCompactViewport={true}
+                      scrollProgressRef={scrollProgressRef}
+                    />
+                  </Suspense>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Social links */}

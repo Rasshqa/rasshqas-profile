@@ -211,11 +211,11 @@ function HeroLanyardRig({
   const lastScrollRef = useRef(0);
 
   const segmentCount = isCompactViewport ? 4 : 7;
-  const segmentLength = isCompactViewport ? 0.2 : 0.36;
-  const samples = isCompactViewport ? 40 : 32;
+  const segmentLength = isCompactViewport ? 0.18 : 0.36;
+  const samples = isCompactViewport ? 48 : 32;
 
   const anchorX = isCompactViewport ? 0 : Math.min(viewport.width * 0.24, 3.35);
-  const anchorY = isCompactViewport ? 0.25 : viewport.height * 0.5 + 0.55;
+  const anchorY = isCompactViewport ? 0.08 : viewport.height * 0.5 + 0.55;
   const anchorVecRef = useRef(new THREE.Vector3(anchorX, anchorY, 0));
 
   const nodes = useRef(
@@ -269,10 +269,10 @@ function HeroLanyardRig({
     left: new THREE.Vector3(),
     right: new THREE.Vector3(),
     corridorPts: [
-      new THREE.Vector3(1.4, 4.4, -0.02),
-      new THREE.Vector3(1.38, 2.3, -0.02),
-      new THREE.Vector3(1.22, 0.92, -0.01),
-      new THREE.Vector3(0.66, 0.42, 0),
+      new THREE.Vector3(1.16, 5.4, -0.02),
+      new THREE.Vector3(1.16, 2.2, -0.02),
+      new THREE.Vector3(1.15, 0.72, -0.01),
+      new THREE.Vector3(0.62, 0.24, 0),
     ],
     curvePts: [] as THREE.Vector3[],
   });
@@ -494,7 +494,7 @@ function HeroLanyardRig({
         chain[segmentCount - 1].pos.x += impulse;
         chain[segmentCount - 1].pos.z += Math.abs(impulse) * 0.45;
       }
-      const baseZ = isCompactViewport ? 9.8 : 7.8;
+      const baseZ = isCompactViewport ? 9.2 : 7.8;
       camera.position.y = THREE.MathUtils.lerp(camera.position.y, -sp * 0.35, 0.08);
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, baseZ + sp * 0.55, 0.08);
     }
@@ -752,7 +752,7 @@ export default function HeroLanyardCanvas({
       frameloop={inView ? 'always' : 'never'}
       dpr={[1, 1.5]}
       camera={{
-        position: [0, 0, isCompactViewport ? 9.8 : 7.8],
+        position: [0, 0, isCompactViewport ? 9.2 : 7.8],
         fov: isCompactViewport ? 44 : 42,
       }}
       gl={{ alpha: true, antialias: true }}
