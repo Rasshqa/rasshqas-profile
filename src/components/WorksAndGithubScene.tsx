@@ -7,8 +7,6 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import gsap from 'gsap';
-import ScrollTrigger from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'motion/react';
 import type { PortfolioItemRecord, ProfileData } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
@@ -19,8 +17,6 @@ import {
 } from '../lib/pro-sync';
 import type { GitHubStatsPayload } from '../pages/api/github';
 import { GitHubIcon } from './SocialIcons';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface WorksAndGithubSceneProps {
   profile: ProfileData;
@@ -60,7 +56,7 @@ export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSc
   const pinRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
-  const scrollTriggerRef = useRef<ScrollTrigger | null>(null);
+  const scrollTriggerRef = useRef<{ start: number; end: number } | null>(null);
 
   const { projects, certificates } = useMemo(() => splitItemsByType(items), [items]);
   const visibleItems = activeTab === 'PROJECT' ? projects : certificates;
@@ -110,65 +106,83 @@ export default function WorksAndGithubScene({ profile, items }: WorksAndGithubSc
     const trackEl = trackRef.current;
     if (!pinEl || !viewportEl || !trackEl) return;
 
-    const prefersReduced =
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    let cancelled = false;
+    let cleanup: (() => void) | null = null;
 
-    const mm = gsap.matchMedia();
+    void (async () => {
+      const [{ default: gsap }, { default: ScrollTrigger }] = await Promise.all([
+        import('gsap'),
+        import('gsap/ScrollTrigger'),
+      ]);
+      if (cancelled) return;
 
-    const ctx = gsap.context(() => {
-      if (!prefersReduced && visibleItems.length > 1) {
-        mm.add('(min-width: 1024px)', () => {
-          setIsPinnedMode(true);
-          gsap.set(trackEl, { x: 0 });
+      gsap.registerPlugin(ScrollTrigger);
 
-          const getDistance = () =>
-            Math.max(0, trackEl.scrollWidth - viewportEl.clientWidth + 24);
+      const prefersReduced =
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-          const tween = gsap.to(trackEl, {
-            x: () => -getDistance(),
-            ease: 'none',
-            scrollTrigger: {
-              trigger: pinEl,
-              start: 'top 76px',
-              end: () => `+=${Math.max(320, getDistance())}`,
-              scrub: 0.55,
-              pin: true,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => {
-                setRailProgress(self.progress);
-                const idx = Math.min(
-                  visibleItems.length - 1,
-                  Math.max(0, Math.round(self.progress * (visibleItems.length - 1))),
-                );
-                setActiveCardIndex(idx);
+      const mm = gsap.matchMedia();
+
+      const ctx = gsap.context(() => {
+        if (!prefersReduced && visibleItems.length > 1) {
+          mm.add('(min-width: 1024px)', () => {
+            setIsPinnedMode(true);
+            gsap.set(trackEl, { x: 0 });
+
+            const getDistance = () =>
+              Math.max(0, trackEl.scrollWidth - viewportEl.clientWidth + 24);
+
+            const tween = gsap.to(trackEl, {
+              x: () => -getDistance(),
+              ease: 'none',
+              scrollTrigger: {
+                trigger: pinEl,
+                start: 'top 76px',
+                end: () => `+=${Math.max(320, getDistance())}`,
+                scrub: 0.55,
+                pin: true,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+                onUpdate: (self) => {
+                  setRailProgress(self.progress);
+                  const idx = Math.min(
+                    visibleItems.length - 1,
+                    Math.max(0, Math.round(self.progress * (visibleItems.length - 1))),
+                  );
+                  setActiveCardIndex(idx);
+                },
               },
-            },
+            });
+
+            scrollTriggerRef.current = tween.scrollTrigger ?? null;
+            ScrollTrigger.refresh();
+
+            return () => {
+              scrollTriggerRef.current = null;
+              gsap.set(trackEl, { clearProps: 'transform' });
+              setIsPinnedMode(false);
+            };
           });
+        } else {
+          setIsPinnedMode(false);
+          scrollTriggerRef.current = null;
+          gsap.set(trackEl, { clearProps: 'transform' });
+        }
+      }, pinEl);
 
-          scrollTriggerRef.current = tween.scrollTrigger ?? null;
-          ScrollTrigger.refresh();
+      const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 80);
 
-          return () => {
-            scrollTriggerRef.current = null;
-            gsap.set(trackEl, { clearProps: 'transform' });
-            setIsPinnedMode(false);
-          };
-        });
-      } else {
-        setIsPinnedMode(false);
+      cleanup = () => {
+        window.clearTimeout(refreshTimer);
+        mm.revert();
+        ctx.revert();
         scrollTriggerRef.current = null;
-        gsap.set(trackEl, { clearProps: 'transform' });
-      }
-    }, pinEl);
-
-    const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 80);
+      };
+    })();
 
     return () => {
-      window.clearTimeout(refreshTimer);
-      mm.revert();
-      ctx.revert();
-      scrollTriggerRef.current = null;
+      cancelled = true;
+      cleanup?.();
     };
   }, [activeTab, visibleItems.length]);
 
