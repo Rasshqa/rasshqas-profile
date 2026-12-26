@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import ScrollTrigger from 'gsap/ScrollTrigger';
 import { AnimatePresence, motion } from 'motion/react';
 import type { PortfolioItemRecord, ProfileData } from '../data/portfolio';
 import { usePreferences } from '../lib/preferences';
